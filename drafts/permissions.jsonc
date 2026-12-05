@@ -1,0 +1,29 @@
+// Draft: not applied. Merge into the "permissions" array of ~/.config/opencode/opencode.json when approved.
+// Mirrors permissions.ask from ~/.claude/settings.json. Last matching rule wins.
+{
+  "permissions": [
+    { "action": "edit", "resource": "*.claude/settings*.json", "effect": "ask" },
+    { "action": "edit", "resource": "*opencode/opencode.json", "effect": "ask" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "edit", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "edit", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "read", "resource": "*credentials*", "effect": "ask" },
+    { "action": "read", "resource": "*.aws/*", "effect": "ask" },
+    { "action": "edit", "resource": "*.aws/*", "effect": "ask" },
+    { "action": "read", "resource": "*.gcp/*", "effect": "ask" },
+    { "action": "edit", "resource": "*.gcp/*", "effect": "ask" },
+    { "action": "read", "resource": "*.azure/*", "effect": "ask" },
+    { "action": "edit", "resource": "*.azure/*", "effect": "ask" },
+    { "action": "read", "resource": "*.ssh/*", "effect": "ask" },
+    { "action": "edit", "resource": "*.ssh/*", "effect": "ask" },
+    { "action": "read", "resource": "*id_rsa*", "effect": "ask" }
+  ]
+}
+
+// agy (Antigravity CLI): add manually via /permissions, Ask list. Not applied.
+// read_file(/Users/aidil/.aws)   write_file(/Users/aidil/.aws)
+// read_file(/Users/aidil/.ssh)   write_file(/Users/aidil/.ssh)
+// read_file(/Users/aidil/.gcp)   write_file(/Users/aidil/.gcp)
+// read_file(/Users/aidil/.azure) write_file(/Users/aidil/.azure)
