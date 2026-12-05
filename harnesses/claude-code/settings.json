@@ -1,0 +1,45 @@
+{
+  "theme": "auto",
+  "tui": "fullscreen",
+  "effortLevel": "high",
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.agents/harnesses/claude-code/statusline-command.sh"
+  },
+  "enableAllProjectMcpServers": false,
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); msg=$(jq -r '.message // \"Needs your attention.\"' <<<\"$input\"); [[ ! \"$msg\" =~ [.!?]$ ]] && msg=\"${msg}.\"; grrr send --appId ClaudeCodeNotifier --title \"Claude Code\" --threadId claude-code --sound default --reactivate \"$msg\""
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "ask": [
+      "Edit(~/.claude/settings.json)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Read(**/.env.*)",
+      "Edit(**/.env.*)",
+      "Read(**/credentials*)",
+      "Read(**/secrets*)",
+      "Read(**/.aws/**)",
+      "Edit(**/.aws/**)",
+      "Read(**/.gcp/**)",
+      "Edit(**/.gcp/**)",
+      "Read(**/.azure/**)",
+      "Edit(**/.azure/**)",
+      "Read(**/.ssh/*)",
+      "Edit(**/.ssh/*)",
+      "Read(**/id_rsa*)"
+    ]
+  }
+}

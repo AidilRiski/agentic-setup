@@ -1,0 +1,229 @@
+#!/usr/bin/env sh
+
+# Installs the shared agent setup on this device. Clones vendored skills at the
+# pins in vendor.lock, links local skills, and wires every installed harness
+# (Claude Code, OpenCode, Antigravity CLI, and Codex).
+# Usage: ./install.sh [--dry-run]
+# Optional: provide --dry-run to print each action without changing anything.
+# Requires git and jq. Safe to rerun. Rerun after editing AGENTS.md or local/.
+# Replaced files are kept as <file>.bak-<timestamp>.
+
+set -eu
+
+export GIT_TERMINAL_PROMPT=0
+unset GIT_ASKPASS
+
+dry_run=false
+if [ "${1:-}" = "--dry-run" ]; then
+  dry_run=true
+fi
+
+for cmd in git jq; do
+  command -v "${cmd}" >/dev/null 2>&1 || {
+    echo "Missing dependency: ${cmd}" >&2
+    exit 1
+  }
+done
+
+root=$(cd -- "$(dirname -- "$0")" && pwd -P)
+ts=$(date +%Y%m%d%H%M%S)
+
+# Path written into harness rule files. Uses ~ when installed at ~/.agents.
+if [ "${root}" = "$(cd -- "${HOME}" && pwd -P)/.agents" ]; then
+  ref='~/.agents'
+else
+  ref="${root}"
+fi
+adhd="vendor/i-have-adhd/skills/i-have-adhd/SKILL.md"
+
+say() { printf '%s\n' "$*"; }
+
+run() {
+  if "${dry_run}"; then
+    say "  [dry-run] $*"
+  else
+    "$@"
+  fi
+}
+
+has() { command -v "$1" >/dev/null 2>&1 || [ -d "$2" ]; }
+
+# Moves an existing path aside before it is replaced.
+backup() {
+  run mv -- "$1" "$1.bak-${ts}"
+  say "  backed up $1 -> $1.bak-${ts}"
+}
+
+# Creates a symlink at $2 pointing to $1.
+link() {
+  if [ -L "$2" ] && [ "$(readlink -- "$2")" = "$1" ]; then
+    say "  ok $2"
+    return
+  fi
+  if [ -e "$2" ] || [ -L "$2" ]; then
+    backup "$2"
+  fi
+  run mkdir -p -- "$(dirname -- "$2")"
+  run ln -s -- "$1" "$2"
+  say "  linked $2 -> $1"
+}
+
+# Writes content $2 to file $1 when it differs.
+write_file() {
+  if [ -f "$1" ] && [ ! -L "$1" ] && [ "$(cat -- "$1")" = "$2" ]; then
+    say "  ok $1"
+    return
+  fi
+  if [ -e "$1" ] || [ -L "$1" ]; then
+    backup "$1"
+  fi
+  if "${dry_run}"; then
+    say "  [dry-run] write $1:"
+    printf '%s\n' "$2" | sed 's/^/    | /'
+    return
+  fi
+  mkdir -p -- "$(dirname -- "$1")"
+  printf '%s\n' "$2" >"$1"
+  say "  wrote $1"
+}
+
+# Writes JSON $2 to file $1 when it differs. Keeps a copy of the old file.
+write_json() {
+  if [ -f "$1" ] && [ "$(jq -S . "$1")" = "$(printf '%s' "$2" | jq -S .)" ]; then
+    say "  ok $1"
+    return
+  fi
+  if [ -f "$1" ]; then
+    run cp -p -- "$1" "$1.bak-${ts}"
+    say "  backed up $1 -> $1.bak-${ts}"
+  fi
+  if "${dry_run}"; then
+    say "  [dry-run] write $1"
+    return
+  fi
+  mkdir -p -- "$(dirname -- "$1")"
+  printf '%s\n' "$2" >"$1"
+  say "  wrote $1"
+}
+
+say "Vendored skills (vendor.lock)"
+while read -r name url sha sparse <&3; do
+  case "${name}" in '' | '#'*) continue ;; esac
+  dir="${root}/vendor/${name}"
+  fresh=false
+  if [ ! -d "${dir}/.git" ]; then
+    run git clone --quiet --filter=blob:none --no-checkout -- "${url}" "${dir}" </dev/null
+    fresh=true
+    if "${dry_run}"; then
+      continue
+    fi
+  fi
+  if [ -n "${sparse:-}" ]; then
+    run git -C "${dir}" sparse-checkout set -- "${sparse}" </dev/null
+  fi
+  if ! git -C "${dir}" cat-file -e "${sha}^{commit}" 2>/dev/null; then
+    run git -C "${dir}" fetch --quiet --filter=blob:none origin "${sha}" </dev/null
+  fi
+  if "${fresh}" || [ "$(git -C "${dir}" rev-parse HEAD)" != "${sha}" ]; then
+    run git -C "${dir}" -c advice.detachedHead=false checkout --quiet --detach "${sha}" </dev/null
+    say "  ${name}: checked out $(printf '%.7s' "${sha}")"
+  else
+    say "  ${name}: ok ($(printf '%.7s' "${sha}"))"
+  fi
+done 3<"${root}/vendor.lock"
+
+say "Local skills (local/skills)"
+for dir in "${root}"/local/skills/*/; do
+  [ -d "${dir}" ] || continue
+  name=$(basename -- "${dir}")
+  target="${root}/skills/${name}"
+  if [ -e "${target}" ] && [ ! -L "${target}" ]; then
+    say "  skipped ${name}: a tracked skill already uses this name"
+    continue
+  fi
+  link "../local/skills/${name}" "${target}"
+  exclude="${root}/.git/info/exclude"
+  if [ -f "${exclude}" ] && ! grep -qxF "/skills/${name}" "${exclude}"; then
+    run sh -c 'printf "%s\n" "$1" >>"$2"' _ "/skills/${name}" "${exclude}"
+    say "  excluded /skills/${name} from git"
+  fi
+done
+
+if has claude "${HOME}/.claude"; then
+  say "Claude Code (~/.claude)"
+  rules="@${ref}/AGENTS.md
+@${ref}/harnesses/claude-code/instructions.md
+@${ref}/${adhd}"
+  for file in local/AGENTS.md local/harnesses/claude-code/instructions.md; do
+    if [ -f "${root}/${file}" ]; then
+      rules="${rules}
+@${ref}/${file}"
+    fi
+  done
+  write_file "${HOME}/.claude/CLAUDE.md" "${rules}"
+  link "${root}/skills" "${HOME}/.claude/skills"
+  live="${HOME}/.claude/settings.json"
+  fragment="${root}/harnesses/claude-code/settings.json"
+  if [ -f "${live}" ]; then
+    merged=$(jq -s '.[0] * .[1]' "${live}" "${fragment}")
+  else
+    merged=$(jq . "${fragment}")
+  fi
+  write_json "${live}" "${merged}"
+fi
+
+if has opencode "${HOME}/.config/opencode"; then
+  say "OpenCode (~/.config/opencode)"
+  link "${root}/AGENTS.md" "${HOME}/.config/opencode/AGENTS.md"
+  instructions=$(jq -n --arg a "${ref}/${adhd}" '[$a]')
+  if [ -f "${root}/local/AGENTS.md" ]; then
+    instructions=$(printf '%s' "${instructions}" | jq --arg l "${ref}/local/AGENTS.md" '. + [$l]')
+  fi
+  config="${HOME}/.config/opencode/opencode.json"
+  if [ -f "${config}" ]; then
+    updated=$(jq --argjson i "${instructions}" '.instructions = $i' "${config}")
+  else
+    updated=$(jq -n --argjson i "${instructions}" '{"$schema": "https://opencode.ai/config.json", instructions: $i}')
+  fi
+  write_json "${config}" "${updated}"
+fi
+
+if has agy "${HOME}/.gemini"; then
+  say "Antigravity CLI (~/.gemini)"
+  rules="@[Shared rules](${ref}/AGENTS.md)"
+  if [ -f "${root}/local/AGENTS.md" ]; then
+    rules="${rules}
+@[Local rules](${ref}/local/AGENTS.md)"
+  fi
+  write_file "${HOME}/.gemini/AGENTS.md" "${rules}"
+  write_file "${HOME}/.gemini/config/rules/i-have-adhd.md" "---
+trigger: always_on
+description: \"ADHD-friendly output rules (i-have-adhd), always active.\"
+---
+
+@[i-have-adhd](${ref}/${adhd})"
+  link "${root}/skills" "${HOME}/.gemini/config/skills"
+fi
+
+if has codex "${HOME}/.codex"; then
+  say "Codex (~/.codex)"
+  # Codex cannot import files, so its AGENTS.md is a generated copy.
+  rules="<!-- Generated by ${ref}/install.sh. Edit the sources, then rerun install.sh. -->
+
+$(cat -- "${root}/AGENTS.md")"
+  if [ -f "${root}/${adhd}" ]; then
+    rules="${rules}
+
+$(awk 'NR == 1 && /^---$/ { fm = 1; next } fm && /^---$/ { fm = 0; next } !fm' "${root}/${adhd}")"
+  else
+    say "  skipped i-have-adhd: ${adhd} not found"
+  fi
+  if [ -f "${root}/local/AGENTS.md" ]; then
+    rules="${rules}
+
+$(cat -- "${root}/local/AGENTS.md")"
+  fi
+  write_file "${HOME}/.codex/AGENTS.md" "${rules}"
+fi
+
+say "Done. Start a new session in each harness to load the changes."
