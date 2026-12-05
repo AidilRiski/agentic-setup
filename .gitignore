@@ -1,0 +1,5 @@
+# Upstream clones, created by install.sh from vendor.lock
+/vendor/
+
+# Device-specific rules and skills, never committed
+/local/
