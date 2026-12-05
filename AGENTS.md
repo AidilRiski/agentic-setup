@@ -1,5 +1,24 @@
 # Global Instructions
 
+## Shared Setup
+
+These rules, skills, and harness settings come from one harness-agnostic setup in `~/.agents/`, a clone of `git@github.com:AidilRiski/agentic-setup.git`. Claude Code, OpenCode, Antigravity CLI, and Codex all load it.
+
+- Edit the source in `~/.agents/`, never the harness copy. `install.sh` generates or links `~/.claude/CLAUDE.md`, `~/.claude/skills`, `~/.config/opencode/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.gemini/config/rules/i-have-adhd.md`, `~/.gemini/config/skills`, and `~/.codex/AGENTS.md`.
+- Do not store rules or preferences in harness-specific memory. Add them to the source in the table below.
+- After an edit, run `~/.agents/install.sh`, then start a new session in each harness.
+- Commit tracked changes on a branch and raise a small PR. Never commit `local/` or `vendor/`.
+
+| Change | Source |
+|--------|--------|
+| Rule for every harness | `AGENTS.md` |
+| Rule for one harness | `harnesses/<harness>/instructions.md`. Only `claude-code` is wired today, so another harness also needs an `install.sh` change |
+| Rule for a task (commit, MR, ADR, Jira) | `skills/<skill>/SKILL.md` |
+| New skill | `skills/<name>/SKILL.md` |
+| Work or device-specific rule, reference, or skill | `local/AGENTS.md`, `local/harnesses/<harness>/instructions.md`, `local/references/<skill>.md`, or `local/skills/<name>/` (not tracked) |
+| Upstream skill | Never edit `vendor/`. Run `update.sh` to bump `vendor.lock`, then `install.sh` |
+| Claude Code setting | `harnesses/claude-code/settings.json`, personal keys only, never secrets |
+
 ## Language
 
 Always use US standard English spelling and conventions (e.g., "color," "organize," "analyze," "behavior"). Never use UK or mixed spelling.
