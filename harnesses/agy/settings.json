@@ -1,4 +1,21 @@
 {
   "agentMode": "accept-edits",
-  "toolPermission": "proceed-in-sandbox"
+  "toolPermission": "proceed-in-sandbox",
+  "permissions": {
+    "ask": [
+      "read_file({{HOME}}/.aws)",
+      "write_file({{HOME}}/.aws)",
+      "read_file({{HOME}}/.ssh)",
+      "write_file({{HOME}}/.ssh)",
+      "read_file({{HOME}}/.gcp)",
+      "write_file({{HOME}}/.gcp)",
+      "read_file({{HOME}}/.azure)",
+      "write_file({{HOME}}/.azure)",
+      "write_file({{HOME}}/.claude/settings.json)",
+      "write_file({{HOME}}/.config/opencode/opencode.json)",
+      "write_file({{HOME}}/.gemini/antigravity-cli/settings.json)",
+      "read_file(.env)",
+      "write_file(.env)"
+    ]
+  }
 }

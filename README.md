@@ -105,6 +105,7 @@ Commit tracked changes on a branch and raise a small PR. Never commit `local/` o
 - Skills with `disable-model-invocation: true` are hidden from the model. Asking a model to list its skills won't show them. Use `/skills` or `/` autocomplete instead.
 - OpenCode reads both `~/.claude/skills` and `~/.agents/skills`. They resolve to the same folder, so the duplicates are harmless.
 - `agy` has a 24 KB limit per rules file.
+- `agy` permission targets are exact paths, absolute or relative to the workspace, with no globs. `harnesses/agy/settings.json` covers credential folders, harness settings files, and `.env` at the workspace root only. It cannot match `.env` in subfolders, `.env.*`, `credentials*`, or `secrets*` the way the Claude Code and OpenCode rules do.
 - The Claude Code `Notification` hook uses `grrr`. Without it, the hook fails quietly.
 - Shells launched from VS Code set `GIT_ASKPASS`. `install.sh` and `update.sh` unset it and set `GIT_TERMINAL_PROMPT=0`.
 - File-tool permissions in every harness can be bypassed by shell commands (e.g., `cat .env`).
