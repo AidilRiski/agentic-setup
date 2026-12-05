@@ -1,0 +1,18 @@
+{
+  "agentMode": "accept-edits",
+  "toolPermission": "proceed-in-sandbox",
+  "permissions": {
+    "allow": [
+      "mcp(*)",
+      "unsandboxed(git)",
+      "unsandboxed(git -C)",
+      "unsandboxed(ls)",
+      "unsandboxed(tofu)",
+      "unsandboxed(grep)",
+      "unsandboxed(find)",
+      "unsandboxed(gpg)",
+      "unsandboxed(echo)",
+      "unsandboxed(drawio)"
+    ]
+  }
+}

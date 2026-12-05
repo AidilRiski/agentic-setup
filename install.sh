@@ -106,6 +106,28 @@ write_json() {
   say "  wrote ${1}"
 }
 
+# Prints the settings for live file ${1}, built from tracked fragment ${2} and
+# local fragment ${3}. Missing files count as {}. Objects merge recursively.
+# Arrays from both fragments are joined, and the result replaces the same array
+# in the live file. {{HOME}} in fragment strings becomes this device's home folder.
+merge_settings() {
+  for file in "${1}" "${2}" "${3}"; do
+    if [ -f "${file}" ]; then
+      cat -- "${file}"
+    else
+      printf '{}\n'
+    fi
+  done | jq -s --arg home "${HOME}" '
+    def join($a; $b):
+      if ($a | type) == "object" and ($b | type) == "object" then
+        reduce ($b | keys_unsorted[]) as $k ($a; .[$k] = join($a[$k]; $b[$k]))
+      elif ($a | type) == "array" and ($b | type) == "array" then
+        reduce ($a + $b)[] as $x ([]; if any(.[]; . == $x) then . else . + [$x] end)
+      else $b end;
+    def home: walk(if type == "string" then gsub("\\{\\{HOME\\}\\}"; $home) else . end);
+    .[0] * (join(.[1]; .[2]) | home)'
+}
+
 say "Vendored skills (vendor.lock)"
 while read -r name url sha sparse <&3; do
   case "${name}" in '' | '#'*) continue ;; esac
@@ -163,13 +185,9 @@ if has claude "${HOME}/.claude"; then
   write_file "${HOME}/.claude/CLAUDE.md" "${rules}"
   link "${root}/skills" "${HOME}/.claude/skills"
   live="${HOME}/.claude/settings.json"
-  fragment="${root}/harnesses/claude-code/settings.json"
-  if [ -f "${live}" ]; then
-    merged=$(jq -s '.[0] * .[1]' "${live}" "${fragment}")
-  else
-    merged=$(jq . "${fragment}")
-  fi
-  write_json "${live}" "${merged}"
+  write_json "${live}" "$(merge_settings "${live}" \
+    "${root}/harnesses/claude-code/settings.json" \
+    "${root}/local/harnesses/claude-code/settings.json")"
 fi
 
 if has opencode "${HOME}/.config/opencode"; then
@@ -179,13 +197,20 @@ if has opencode "${HOME}/.config/opencode"; then
   if [ -f "${root}/local/AGENTS.md" ]; then
     instructions=$(printf '%s' "${instructions}" | jq --arg l "${ref}/local/AGENTS.md" '. + [$l]')
   fi
-  config="${HOME}/.config/opencode/opencode.json"
-  if [ -f "${config}" ]; then
-    updated=$(jq --argjson i "${instructions}" '.instructions = $i' "${config}")
-  else
-    updated=$(jq -n --argjson i "${instructions}" '{"$schema": "https://opencode.ai/config.json", instructions: $i}')
-  fi
-  write_json "${config}" "${updated}"
+  for name in opencode cli; do
+    live="${HOME}/.config/opencode/${name}.json"
+    if [ "${name}" = "cli" ] && [ ! -f "${live}" ] && [ ! -f "${root}/harnesses/opencode/cli.json" ] \
+      && [ ! -f "${root}/local/harnesses/opencode/cli.json" ]; then
+      continue
+    fi
+    merged=$(merge_settings "${live}" \
+      "${root}/harnesses/opencode/${name}.json" \
+      "${root}/local/harnesses/opencode/${name}.json")
+    if [ "${name}" = "opencode" ]; then
+      merged=$(printf '%s' "${merged}" | jq --argjson i "${instructions}" '.instructions = $i')
+    fi
+    write_json "${live}" "${merged}"
+  done
 fi
 
 if has agy "${HOME}/.gemini"; then
@@ -203,6 +228,10 @@ description: \"ADHD-friendly output rules (i-have-adhd), always active.\"
 
 @[i-have-adhd](${ref}/${adhd})"
   link "${root}/skills" "${HOME}/.gemini/config/skills"
+  live="${HOME}/.gemini/antigravity-cli/settings.json"
+  write_json "${live}" "$(merge_settings "${live}" \
+    "${root}/harnesses/agy/settings.json" \
+    "${root}/local/harnesses/agy/settings.json")"
 fi
 
 if has codex "${HOME}/.codex"; then
