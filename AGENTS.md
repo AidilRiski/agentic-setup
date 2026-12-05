@@ -17,7 +17,7 @@ These rules, skills, and harness settings come from one harness-agnostic setup i
 | New skill | `skills/<name>/SKILL.md` |
 | Work or device-specific rule, reference, or skill | `local/AGENTS.md`, `local/harnesses/<harness>/instructions.md`, `local/references/<skill>.md`, or `local/skills/<name>/` (not tracked) |
 | Upstream skill | Never edit `vendor/`. Run `update.sh` to bump `vendor.lock`, then `install.sh` |
-| Claude Code setting | `harnesses/claude-code/settings.json`, personal keys only, never secrets |
+| Harness setting | `harnesses/<harness>/*.json`, personal keys only, never secrets. Device or work values go in `local/harnesses/<harness>/*.json` |
 
 ## Language
 

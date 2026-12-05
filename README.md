@@ -25,10 +25,15 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 ├── update.sh                         # bumps the pins in vendor.lock
 ├── vendor.lock                       # <name> <git-url> <commit-sha> [<sparse-path>]
 ├── harnesses/
-│   └── claude-code/
-│       ├── instructions.md           # Claude Code-only rules
-│       ├── settings.json             # personal keys merged into ~/.claude/settings.json
-│       └── statusline-command.sh     # status line script
+│   ├── agy/
+│   │   └── settings.json             # merged into ~/.gemini/antigravity-cli/settings.json
+│   ├── claude-code/
+│   │   ├── instructions.md           # Claude Code-only rules
+│   │   ├── settings.json             # merged into ~/.claude/settings.json
+│   │   └── statusline-command.sh     # status line script
+│   └── opencode/
+│       ├── cli.json                  # merged into ~/.config/opencode/cli.json
+│       └── opencode.json             # merged into ~/.config/opencode/opencode.json
 ├── skills/
 │   ├── adr/                          # local
 │   ├── commit-message/               # local
@@ -41,7 +46,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 ├── vendor/                           # git-ignored, upstream clones at the vendor.lock pins
 └── local/                            # git-ignored, work or device-specific content
     ├── AGENTS.md                     # optional always-on rules for this device
-    ├── harnesses/<harness>/instructions.md
+    ├── harnesses/<harness>/          # instructions.md, plus *.json merged after the tracked fragment
     ├── references/<skill>.md         # read by the matching skill when present
     └── skills/<name>/                # linked into skills/ by install.sh
 ```
@@ -53,8 +58,8 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | Harness | Rules | ADHD always-on | Skills | Settings |
 |---------|-------|----------------|--------|----------|
 | Claude Code | `~/.claude/CLAUDE.md` imports `AGENTS.md`, `harnesses/claude-code/instructions.md`, and the `local/` files that exist | Imported in `CLAUDE.md` | `~/.claude/skills -> ~/.agents/skills` | `harnesses/claude-code/settings.json` merged into `~/.claude/settings.json` |
-| OpenCode | `~/.config/opencode/AGENTS.md -> ~/.agents/AGENTS.md`, plus `local/AGENTS.md` in `instructions` | `instructions` in `opencode.json` | Native `~/.agents/skills` | None |
-| `agy` | `~/.gemini/AGENTS.md` includes `AGENTS.md` and `local/AGENTS.md` | `~/.gemini/config/rules/i-have-adhd.md` | `~/.gemini/config/skills -> ~/.agents/skills` | None |
+| OpenCode | `~/.config/opencode/AGENTS.md -> ~/.agents/AGENTS.md`, plus `local/AGENTS.md` in `instructions` | `instructions` in `opencode.json` | Native `~/.agents/skills` | `harnesses/opencode/opencode.json` and `cli.json` merged into the live files |
+| `agy` | `~/.gemini/AGENTS.md` includes `AGENTS.md` and `local/AGENTS.md` | `~/.gemini/config/rules/i-have-adhd.md` | `~/.gemini/config/skills -> ~/.agents/skills` | `harnesses/agy/settings.json` merged into `~/.gemini/antigravity-cli/settings.json` |
 | Codex | `~/.codex/AGENTS.md`, a generated copy of `AGENTS.md`, the ADHD `SKILL.md`, and `local/AGENTS.md` | Included in the generated copy | Native `$HOME/.agents/skills` | None |
 
 - Check Claude Code with `/memory` and `/skills`. Check `agy` with `/skills`.
@@ -86,13 +91,15 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | Add a skill | Create `skills/<name>/SKILL.md`, or `local/skills/<name>/SKILL.md` for a device-only skill, then run `install.sh` |
 | Add an upstream skill | Add a line to `vendor.lock`, symlink its skill folder into `skills/`, then run `install.sh` |
 | Update upstream skills | Run `update.sh`, review `git diff vendor.lock`, then run `install.sh` |
-| Change a Claude Code setting | Edit `harnesses/claude-code/settings.json`, then run `install.sh` |
+| Change a harness setting | Edit `harnesses/<harness>/*.json`, or `local/harnesses/<harness>/*.json` for device or work values, then run `install.sh` |
 
 Commit tracked changes on a branch and raise a small PR. Never commit `local/` or `vendor/`.
 
 ## Gotchas
 
-- Settings merge: `install.sh` adds and overwrites the keys in `harnesses/claude-code/settings.json`, but never deletes keys. Keys written by other tools (e.g., `gt`) stay as they are. Never put secrets in the fragment.
+- Settings merge: `install.sh` merges the tracked fragment, then the local fragment, into each live file. Objects merge key by key, and keys not in either fragment stay as they are (e.g., keys written by `gt`). Never put secrets in a tracked fragment.
+- Arrays in a fragment are owned by the setup. Tracked and local arrays are joined in order, and the result replaces the live array. A permission granted through a harness UI is dropped on the next run unless it is added to a fragment.
+- `{{HOME}}` in a fragment string becomes the device's home folder. Use it for absolute paths (e.g., `agy` permission targets, which do not accept globs).
 - OpenCode `instructions`: `install.sh` owns this key and replaces it on every run.
 - Codex ignores `disable-model-invocation`. Disable implicit invocation with `agents/openai.yaml` or `~/.codex/config.toml` if needed.
 - Skills with `disable-model-invocation: true` are hidden from the model. Asking a model to list its skills won't show them. Use `/skills` or `/` autocomplete instead.

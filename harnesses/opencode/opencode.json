@@ -1,0 +1,90 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    {
+      "action": "edit",
+      "resource": "*.claude/settings*.json",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*opencode/opencode.json",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*credentials*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.aws/*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.aws/*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.gcp/*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.gcp/*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.azure/*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.azure/*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.ssh/*",
+      "effect": "ask"
+    },
+    {
+      "action": "edit",
+      "resource": "*.ssh/*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*id_rsa*",
+      "effect": "ask"
+    }
+  ]
+}
