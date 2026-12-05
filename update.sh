@@ -10,9 +10,9 @@ set -eu
 export GIT_TERMINAL_PROMPT=0
 unset GIT_ASKPASS
 
-root=$(cd -- "$(dirname -- "$0")" && pwd)
+root=$(cd -- "$(dirname -- "${0}")" && pwd)
 lock="${root}/vendor.lock"
-only=" $* "
+only=" ${*} "
 tmp=$(mktemp "${lock}.XXXXXX")
 trap 'rm -f -- "${tmp}"' EXIT
 
