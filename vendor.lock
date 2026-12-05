@@ -1,0 +1,7 @@
+# Pinned upstream skill repositories, cloned into vendor/<name> by install.sh.
+# Format: <name> <git-url> <commit-sha> [<sparse-path>]
+# Optional: provide <sparse-path> if only one folder of the repository is needed.
+# Update pins with update.sh, then commit this file.
+365-skills    https://github.com/Agents365-ai/365-skills.git   0a1679d1c9188656b104eddea9ae8d677920f13c  plugins/mermaid
+drawio-skill  https://github.com/Agents365-ai/drawio-skill.git 9c7ea4ad14b3b117d5fe85bc33d2e1eafe956042
+i-have-adhd   https://github.com/ayghri/i-have-adhd.git        bc3cc3caab7f4c296ac1fc8ad6b36797bee03825
