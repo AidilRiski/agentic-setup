@@ -25,7 +25,7 @@ for cmd in git jq; do
   }
 done
 
-root=$(cd -- "$(dirname -- "$0")" && pwd -P)
+root=$(cd -- "$(dirname -- "${0}")" && pwd -P)
 ts=$(date +%Y%m%d%H%M%S)
 
 # Path written into harness rule files. Uses ~ when installed at ~/.agents.
@@ -36,74 +36,74 @@ else
 fi
 adhd="vendor/i-have-adhd/skills/i-have-adhd/SKILL.md"
 
-say() { printf '%s\n' "$*"; }
+say() { printf '%s\n' "${*}"; }
 
 run() {
   if "${dry_run}"; then
-    say "  [dry-run] $*"
+    say "  [dry-run] ${*}"
   else
-    "$@"
+    "${@}"
   fi
 }
 
-has() { command -v "$1" >/dev/null 2>&1 || [ -d "$2" ]; }
+has() { command -v "${1}" >/dev/null 2>&1 || [ -d "${2}" ]; }
 
 # Moves an existing path aside before it is replaced.
 backup() {
-  run mv -- "$1" "$1.bak-${ts}"
-  say "  backed up $1 -> $1.bak-${ts}"
+  run mv -- "${1}" "${1}.bak-${ts}"
+  say "  backed up ${1} -> ${1}.bak-${ts}"
 }
 
-# Creates a symlink at $2 pointing to $1.
+# Creates a symlink at ${2} pointing to ${1}.
 link() {
-  if [ -L "$2" ] && [ "$(readlink -- "$2")" = "$1" ]; then
-    say "  ok $2"
+  if [ -L "${2}" ] && [ "$(readlink -- "${2}")" = "${1}" ]; then
+    say "  ok ${2}"
     return
   fi
-  if [ -e "$2" ] || [ -L "$2" ]; then
-    backup "$2"
+  if [ -e "${2}" ] || [ -L "${2}" ]; then
+    backup "${2}"
   fi
-  run mkdir -p -- "$(dirname -- "$2")"
-  run ln -s -- "$1" "$2"
-  say "  linked $2 -> $1"
+  run mkdir -p -- "$(dirname -- "${2}")"
+  run ln -s -- "${1}" "${2}"
+  say "  linked ${2} -> ${1}"
 }
 
-# Writes content $2 to file $1 when it differs.
+# Writes content ${2} to file ${1} when it differs.
 write_file() {
-  if [ -f "$1" ] && [ ! -L "$1" ] && [ "$(cat -- "$1")" = "$2" ]; then
-    say "  ok $1"
+  if [ -f "${1}" ] && [ ! -L "${1}" ] && [ "$(cat -- "${1}")" = "${2}" ]; then
+    say "  ok ${1}"
     return
   fi
-  if [ -e "$1" ] || [ -L "$1" ]; then
-    backup "$1"
+  if [ -e "${1}" ] || [ -L "${1}" ]; then
+    backup "${1}"
   fi
   if "${dry_run}"; then
-    say "  [dry-run] write $1:"
-    printf '%s\n' "$2" | sed 's/^/    | /'
+    say "  [dry-run] write ${1}:"
+    printf '%s\n' "${2}" | sed 's/^/    | /'
     return
   fi
-  mkdir -p -- "$(dirname -- "$1")"
-  printf '%s\n' "$2" >"$1"
-  say "  wrote $1"
+  mkdir -p -- "$(dirname -- "${1}")"
+  printf '%s\n' "${2}" >"${1}"
+  say "  wrote ${1}"
 }
 
-# Writes JSON $2 to file $1 when it differs. Keeps a copy of the old file.
+# Writes JSON ${2} to file ${1} when it differs. Keeps a copy of the old file.
 write_json() {
-  if [ -f "$1" ] && [ "$(jq -S . "$1")" = "$(printf '%s' "$2" | jq -S .)" ]; then
-    say "  ok $1"
+  if [ -f "${1}" ] && [ "$(jq -S . "${1}")" = "$(printf '%s' "${2}" | jq -S .)" ]; then
+    say "  ok ${1}"
     return
   fi
-  if [ -f "$1" ]; then
-    run cp -p -- "$1" "$1.bak-${ts}"
-    say "  backed up $1 -> $1.bak-${ts}"
+  if [ -f "${1}" ]; then
+    run cp -p -- "${1}" "${1}.bak-${ts}"
+    say "  backed up ${1} -> ${1}.bak-${ts}"
   fi
   if "${dry_run}"; then
-    say "  [dry-run] write $1"
+    say "  [dry-run] write ${1}"
     return
   fi
-  mkdir -p -- "$(dirname -- "$1")"
-  printf '%s\n' "$2" >"$1"
-  say "  wrote $1"
+  mkdir -p -- "$(dirname -- "${1}")"
+  printf '%s\n' "${2}" >"${1}"
+  say "  wrote ${1}"
 }
 
 say "Vendored skills (vendor.lock)"
@@ -144,7 +144,7 @@ for dir in "${root}"/local/skills/*/; do
   link "../local/skills/${name}" "${target}"
   exclude="${root}/.git/info/exclude"
   if [ -f "${exclude}" ] && ! grep -qxF "/skills/${name}" "${exclude}"; then
-    run sh -c 'printf "%s\n" "$1" >>"$2"' _ "/skills/${name}" "${exclude}"
+    run sh -c 'printf "%s\n" "${1}" >>"${2}"' _ "/skills/${name}" "${exclude}"
     say "  excluded /skills/${name} from git"
   fi
 done
