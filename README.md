@@ -1,3 +1,103 @@
 # Agentic Setup
 
-My personal agentic setup for everything.
+Harness-agnostic rules, skills, and settings shared by Claude Code, OpenCode, Antigravity CLI (`agy`), and Codex. Clone it as `~/.agents/` on every device, then run `install.sh`. Edit a file here once, and every harness picks up the change in its next session.
+
+## Install
+
+Requires `git` and `jq`.
+
+```sh
+git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
+~/.agents/install.sh --dry-run
+~/.agents/install.sh
+```
+
+- Optional: copy `~/.agents/local/` from another device before running `install.sh` to bring work or device-specific content.
+- `install.sh` only wires harnesses that are installed. Rerun it after installing a new harness.
+- Replaced files are kept as `<file>.bak-<timestamp>`.
+
+## Layout
+
+```text
+~/.agents/
+├── AGENTS.md                         # always-on rules for every harness, plus the task skill index
+├── install.sh                        # clones vendor/, links local skills, wires every harness
+├── update.sh                         # bumps the pins in vendor.lock
+├── vendor.lock                       # <name> <git-url> <commit-sha> [<sparse-path>]
+├── harnesses/
+│   └── claude-code/
+│       ├── instructions.md           # Claude Code-only rules
+│       ├── settings.json             # personal keys merged into ~/.claude/settings.json
+│       └── statusline-command.sh     # status line script
+├── skills/
+│   ├── adr/                          # local
+│   ├── commit-message/               # local
+│   ├── exam-cheat-sheet/             # local
+│   ├── jira-ticket/                  # local
+│   ├── merge-request/                # local, with template.md and example.md
+│   ├── drawio-skill  -> ../vendor/drawio-skill/skills/drawio-skill
+│   ├── i-have-adhd   -> ../vendor/i-have-adhd/skills/i-have-adhd
+│   └── mermaid-skill -> ../vendor/365-skills/plugins/mermaid/skills/mermaid-skill
+├── vendor/                           # git-ignored, upstream clones at the vendor.lock pins
+└── local/                            # git-ignored, work or device-specific content
+    ├── AGENTS.md                     # optional always-on rules for this device
+    ├── harnesses/<harness>/instructions.md
+    ├── references/<skill>.md         # read by the matching skill when present
+    └── skills/<name>/                # linked into skills/ by install.sh
+```
+
+## Harness Wiring
+
+`install.sh` generates or links every file below. Edit the sources in `~/.agents/`, never these copies.
+
+| Harness | Rules | ADHD always-on | Skills | Settings |
+|---------|-------|----------------|--------|----------|
+| Claude Code | `~/.claude/CLAUDE.md` imports `AGENTS.md`, `harnesses/claude-code/instructions.md`, and the `local/` files that exist | Imported in `CLAUDE.md` | `~/.claude/skills -> ~/.agents/skills` | `harnesses/claude-code/settings.json` merged into `~/.claude/settings.json` |
+| OpenCode | `~/.config/opencode/AGENTS.md -> ~/.agents/AGENTS.md`, plus `local/AGENTS.md` in `instructions` | `instructions` in `opencode.json` | Native `~/.agents/skills` | None |
+| `agy` | `~/.gemini/AGENTS.md` includes `AGENTS.md` and `local/AGENTS.md` | `~/.gemini/config/rules/i-have-adhd.md` | `~/.gemini/config/skills -> ~/.agents/skills` | None |
+| Codex | `~/.codex/AGENTS.md`, a generated copy of `AGENTS.md`, the ADHD `SKILL.md`, and `local/AGENTS.md` | Included in the generated copy | Native `$HOME/.agents/skills` | None |
+
+- Check Claude Code with `/memory` and `/skills`. Check `agy` with `/skills`.
+- Codex cannot import files. Rerun `install.sh` after any rule change to regenerate its copy.
+
+## Skills
+
+| Skill | Source | Invocation |
+|-------|--------|------------|
+| `adr` | Local | Automatic, or `/adr` |
+| `commit-message` | Local | Automatic, or `/commit-message` |
+| `jira-ticket` | Local | Automatic, or `/jira-ticket` |
+| `merge-request` | Local | Automatic, or `/merge-request` |
+| `exam-cheat-sheet` | Local | Automatic, or `/exam-cheat-sheet` |
+| `drawio-skill` | [`Agents365-ai/drawio-skill`](https://github.com/Agents365-ai/drawio-skill) | `/drawio-skill` only |
+| `mermaid-skill` | [`Agents365-ai/365-skills`](https://github.com/Agents365-ai/365-skills) (`plugins/mermaid`) | `/mermaid-skill` only |
+| `i-have-adhd` | [`ayghri/i-have-adhd`](https://github.com/ayghri/i-have-adhd) | Always on through the rules wiring. Turn off per session with "stop adhd mode" |
+
+- `drawio-skill`, `mermaid-skill`, and `i-have-adhd` set `disable-model-invocation: true`, so models never load them on their own in Claude Code, OpenCode, and `agy`.
+- Skills in `local/skills/` (e.g., `slack-up`) are linked into `skills/` and excluded from git.
+
+## Common Tasks
+
+| Task | Action |
+|------|--------|
+| Change a rule for every harness | Edit `AGENTS.md`, then run `install.sh` |
+| Change a rule for one harness | Edit `harnesses/<harness>/instructions.md`. Only `claude-code` is wired today |
+| Change a task rule | Edit `skills/<skill>/SKILL.md` |
+| Add a skill | Create `skills/<name>/SKILL.md`, or `local/skills/<name>/SKILL.md` for a device-only skill, then run `install.sh` |
+| Add an upstream skill | Add a line to `vendor.lock`, symlink its skill folder into `skills/`, then run `install.sh` |
+| Update upstream skills | Run `update.sh`, review `git diff vendor.lock`, then run `install.sh` |
+| Change a Claude Code setting | Edit `harnesses/claude-code/settings.json`, then run `install.sh` |
+
+Commit tracked changes on a branch and raise a small PR. Never commit `local/` or `vendor/`.
+
+## Gotchas
+
+- Settings merge: `install.sh` adds and overwrites the keys in `harnesses/claude-code/settings.json`, but never deletes keys. Keys written by other tools (e.g., `gt`) stay as they are. Never put secrets in the fragment.
+- OpenCode `instructions`: `install.sh` owns this key and replaces it on every run.
+- Codex ignores `disable-model-invocation`. Disable implicit invocation with `agents/openai.yaml` or `~/.codex/config.toml` if needed.
+- Skills with `disable-model-invocation: true` are hidden from the model. Asking a model to list its skills won't show them. Use `/skills` or `/` autocomplete instead.
+- OpenCode reads both `~/.claude/skills` and `~/.agents/skills`. They resolve to the same folder, so the duplicates are harmless.
+- `agy` has a 24 KB limit per rules file.
+- The Claude Code `Notification` hook uses `grrr`. Without it, the hook fails quietly.
+- Shells launched from VS Code set `GIT_ASKPASS`. `install.sh` and `update.sh` unset it and set `GIT_TERMINAL_PROMPT=0`.
+- File-tool permissions in every harness can be bypassed by shell commands (e.g., `cat .env`).
