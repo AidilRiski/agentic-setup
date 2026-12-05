@@ -38,8 +38,6 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 │   ├── drawio-skill  -> ../vendor/drawio-skill/skills/drawio-skill
 │   ├── i-have-adhd   -> ../vendor/i-have-adhd/skills/i-have-adhd
 │   └── mermaid-skill -> ../vendor/365-skills/plugins/mermaid/skills/mermaid-skill
-├── drafts/
-│   └── permissions.jsonc             # OpenCode and agy permission rules, not applied
 ├── vendor/                           # git-ignored, upstream clones at the vendor.lock pins
 └── local/                            # git-ignored, work or device-specific content
     ├── AGENTS.md                     # optional always-on rules for this device
@@ -89,7 +87,6 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | Add an upstream skill | Add a line to `vendor.lock`, symlink its skill folder into `skills/`, then run `install.sh` |
 | Update upstream skills | Run `update.sh`, review `git diff vendor.lock`, then run `install.sh` |
 | Change a Claude Code setting | Edit `harnesses/claude-code/settings.json`, then run `install.sh` |
-| Apply the permissions draft | OpenCode: merge `drafts/permissions.jsonc` into `opencode.json` `permissions`. `agy`: add the commented entries through `/permissions` |
 
 Commit tracked changes on a branch and raise a small PR. Never commit `local/` or `vendor/`.
 
