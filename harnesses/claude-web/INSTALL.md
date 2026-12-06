@@ -23,6 +23,8 @@ Include, condensed:
 - `AGENTS.md`: Language, Punctuation, ADHD Mode (minus the harness and skill-output notes), Authoring Style, and Markdown Output.
 - `vendor/i-have-adhd/skills/i-have-adhd/SKILL.md`: the five facts, the ten rules, and the pre-send check, one line each. Keep the "stop adhd mode" off-switch.
 
+Replace the `.drawio.svg` export rule with: "On Claude web, deliver the `.drawio` file and an editable diagrams.net link (`encode_drawio_url.py --edit`). The user exports `.drawio.svg` in diagrams.net."
+
 Exclude anything that needs a local shell or a coding harness: Shared Setup, MCP Servers, Shell Commands, Task Skills, and everything under `harnesses/claude-code/`.
 
 Rules for the block:
@@ -41,9 +43,9 @@ Package each applicable skill as `<name>.zip`, with the skill folder at the root
 | `jira-ticket` | Install | Drafts tickets in chat. Creating them needs the Atlassian connector |
 | `exam-cheat-sheet` | Install | Runs in the code execution sandbox |
 | `mermaid-skill` | Install | Mermaid renders in artifacts. Skip the `mmdc` export steps if the CLI is missing |
+| `drawio-skill` | Install | Authoring needs Python only. Native export needs the draw.io CLI, so deliver the `.drawio` file and a diagrams.net link instead |
 | `merge-request` | Skip | Not needed on Claude web |
 | `commit-message` | Skip | Not needed on Claude web |
-| `drawio-skill` | Skip | Needs the draw.io desktop CLI for `.drawio.svg` export |
 | `i-have-adhd` | Skip | Already always-on through Step 1 |
 
 Install only the skills marked Install. If the user names a different set in the chat, follow that instead.
