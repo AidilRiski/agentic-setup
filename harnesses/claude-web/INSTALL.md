@@ -38,13 +38,15 @@ Package each applicable skill as `<name>.zip`, with the skill folder at the root
 | Skill | Action | Reason |
 |-------|--------|--------|
 | `adr` | Install | Text only |
-| `jira-ticket` | Install | Text only. Creating tickets needs the Atlassian connector |
-| `merge-request` | Install | Writes the title and description. Cannot open the MR |
-| `commit-message` | Install | Writes the message. Cannot commit |
+| `jira-ticket` | Install | Drafts tickets in chat. Creating them needs the Atlassian connector |
 | `exam-cheat-sheet` | Install | Runs in the code execution sandbox |
 | `mermaid-skill` | Install | Mermaid renders in artifacts. Skip the `mmdc` export steps if the CLI is missing |
+| `merge-request` | Skip | Needs a local `git diff` and an MR to open |
+| `commit-message` | Skip | Needs a local repository to commit to |
 | `drawio-skill` | Skip | Needs the draw.io desktop CLI for `.drawio.svg` export |
 | `i-have-adhd` | Skip | Already always-on through Step 1 |
+
+Install only the skills marked Install. If the user names a different set in the chat, follow that instead.
 
 Before packaging:
 
