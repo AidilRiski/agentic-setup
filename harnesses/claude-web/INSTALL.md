@@ -41,8 +41,8 @@ Package each applicable skill as `<name>.zip`, with the skill folder at the root
 | `jira-ticket` | Install | Drafts tickets in chat. Creating them needs the Atlassian connector |
 | `exam-cheat-sheet` | Install | Runs in the code execution sandbox |
 | `mermaid-skill` | Install | Mermaid renders in artifacts. Skip the `mmdc` export steps if the CLI is missing |
-| `merge-request` | Skip | Needs a local `git diff` and an MR to open |
-| `commit-message` | Skip | Needs a local repository to commit to |
+| `merge-request` | Skip | Not needed on Claude web |
+| `commit-message` | Skip | Not needed on Claude web |
 | `drawio-skill` | Skip | Needs the draw.io desktop CLI for `.drawio.svg` export |
 | `i-have-adhd` | Skip | Already always-on through Step 1 |
 
