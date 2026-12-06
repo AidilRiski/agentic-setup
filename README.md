@@ -31,6 +31,8 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 │   │   ├── instructions.md           # Claude Code-only rules
 │   │   ├── settings.json             # merged into ~/.claude/settings.json
 │   │   └── statusline-command.sh     # status line script
+│   ├── claude-web/
+│   │   └── INSTALL.md                # steps Claude web follows to port this setup
 │   └── opencode/
 │       ├── cli.json                  # merged into ~/.config/opencode/cli.json
 │       └── opencode.json             # merged into ~/.config/opencode/opencode.json
@@ -64,6 +66,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 
 - Check Claude Code with `/memory` and `/skills`. Check `agy` with `/skills`.
 - Codex cannot import files. Rerun `install.sh` after any rule change to regenerate its copy.
+- Claude web (claude.ai, desktop, mobile) is not wired by `install.sh`. Point a chat at `harnesses/claude-web/INSTALL.md`, then paste and upload what it produces.
 
 ## Skills
 
