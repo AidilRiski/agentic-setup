@@ -8,6 +8,19 @@ RESET=$'\033[0m'
 MAX_DIR_LEN=30
 MAX_BRANCH_LEN=30
 
+find_tty() {
+    local pid=$$ tty=""
+    while [ -n "${pid}" ] && [ "${pid}" -gt 1 ]; do
+        tty=$(ps -o tty= -p "${pid}" 2>/dev/null | tr -d ' ')
+        if [ -n "${tty}" ] && [ "${tty}" != "??" ] && [ -w "/dev/${tty}" ]; then
+            printf '/dev/%s\n' "${tty}"
+            return 0
+        fi
+        pid=$(ps -o ppid= -p "${pid}" 2>/dev/null | tr -d ' ')
+    done
+    return 1
+}
+
 input=$(cat)
 cwd=$(echo "${input}" | jq -r '.workspace.current_dir // empty')
 [ -z "${cwd}" ] && cwd=$(echo "${input}" | jq -r '.cwd // empty')
@@ -36,9 +49,10 @@ if [ -n "${transcript}" ] && [ -f "${transcript}" ]; then
     ' "${transcript}" 2>/dev/null | tr -d '\r\n')
 fi
 
-# Set terminal tab title (customTitle takes precedence over aiTitle)
-if [ -w /dev/tty ]; then
-    printf '\033]0;CC | %s\007' "${session_title:-new}" > /dev/tty 2>/dev/null || true
+# Set terminal tab title via parent PTY (customTitle takes precedence over aiTitle)
+tty_dev=$(find_tty || true)
+if [ -n "${tty_dev}" ]; then
+    printf '\033]0;CC | %s\007' "${session_title:-new}" > "${tty_dev}" 2>/dev/null || true
 fi
 
 last_prompt_count=0 last_baseline=0 last_delta=0
