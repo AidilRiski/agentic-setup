@@ -1,6 +1,11 @@
 {
   "agentMode": "accept-edits",
   "toolPermission": "proceed-in-sandbox",
+  "title": {
+    "type": "command",
+    "command": "bash ~/.agents/harnesses/agy/title-command.sh",
+    "enabled": true
+  },
   "permissions": {
     "ask": [
       "read_file({{HOME}}/.aws)",
