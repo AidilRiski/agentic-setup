@@ -25,9 +25,20 @@ cost_sgd=$(echo "${cost_usd} * ${SGD_RATE}" | bc -l)
 # Per-turn cost tracking via state file
 state_file="/tmp/claude_cost_state_${session_id}"
 prompt_count=0
+session_title=""
 if [ -n "${transcript}" ] && [ -f "${transcript}" ]; then
     prompt_count=$(jq -s '[.[] | select(.type == "user" or .message.role == "user")] | length' "${transcript}" 2>/dev/null)
     [ -z "${prompt_count}" ] && prompt_count=0
+    session_title=$(jq -rs '
+      ([.[] | select(.type == "custom-title") | .customTitle] | last)
+      // ([.[] | select(.type == "ai-title") | .aiTitle] | last)
+      // empty
+    ' "${transcript}" 2>/dev/null | tr -d '\r\n')
+fi
+
+# Set terminal tab title (customTitle takes precedence over aiTitle)
+if [ -w /dev/tty ]; then
+    printf '\033]0;CC | %s\007' "${session_title:-new}" > /dev/tty 2>/dev/null || true
 fi
 
 last_prompt_count=0 last_baseline=0 last_delta=0
