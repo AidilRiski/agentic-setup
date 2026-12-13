@@ -56,7 +56,7 @@ Use backticks for technical names (e.g., environment variables like `PROJECT_FUL
 
 ## Links
 
-Use clickable Markdown links when referencing resources with a known URL (e.g., Jira tickets, MRs, PRs, docs, and web sources) in both chat replies and Markdown artifacts. Never invent URLs.
+Use clickable links when referencing resources with a known URL (e.g., Jira tickets, MRs, PRs, docs, and web sources) in chat replies and any artifact that supports links (e.g., Markdown, Jira ADF, Confluence, and HTML). Never invent URLs.
 
 ## MCP Servers
 
