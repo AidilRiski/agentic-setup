@@ -54,6 +54,10 @@ The `i-have-adhd` ruleset is always active (loaded at session start, no `/i-have
 
 Use backticks for technical names (e.g., environment variables like `PROJECT_FULL_PATH`, project names like `agentic-setup`, environment names like `dev`/`prd`, file names like `.env.example`, CLI flags like `--dry-run`, config keys like `sslmode=disable`) in Markdown or Markdown-compatible output.
 
+## Links
+
+Use clickable links when referencing resources with a known URL (e.g., Jira tickets, MRs, PRs, docs, and web sources) in chat replies and any artifact that supports links (e.g., Markdown, Jira ADF, Confluence, and HTML). Never invent URLs.
+
 ## MCP Servers
 
 When an MCP server or tool is unavailable (e.g., auth expired, needs authentication, connection error, server down):
