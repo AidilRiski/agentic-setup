@@ -7,6 +7,9 @@
     "enabled": true
   },
   "permissions": {
+    "allow": [
+      "read_file({{HOME}}/.agents/**)"
+    ],
     "ask": [
       "read_file({{HOME}}/.aws)",
       "write_file({{HOME}}/.aws)",
