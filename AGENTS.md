@@ -58,6 +58,11 @@ Use backticks for technical names (e.g., environment variables like `PROJECT_FUL
 
 Use clickable links when referencing resources with a known URL (e.g., Jira tickets, MRs, PRs, docs, and web sources) in chat replies and any artifact that supports links (e.g., Markdown, Jira ADF, Confluence, and HTML). Never invent URLs.
 
+In Jira and Confluence artifacts, use native smart links when possible:
+
+- Jira issues, Confluence pages, and other URLs that Atlassian unfurls (e.g., GitLab MRs): an inline smart link (ADF `inlineCard`, or HTML `<a href="URL" data-card-appearance="inline"></a>`).
+- Heading anchors (`#Heading`) and link text that must read as part of a sentence: a plain link.
+
 ## MCP Servers
 
 When an MCP server or tool is unavailable (e.g., auth expired, needs authentication, connection error, server down):
