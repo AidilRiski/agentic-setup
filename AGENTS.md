@@ -71,6 +71,16 @@ When an MCP server or tool is unavailable (e.g., auth expired, needs authenticat
 
 Do not comment on or narrate the user's shell commands. Only respond when there is something actionable — an error to explain, a question asked, or a next step that needs input.
 
+## Git Worktrees
+
+Use in-repo Git worktrees under `.worktrees/` instead of editing the main checkout.
+
+- **Scope:** Create a worktree before editing files or committing in a Git repository. Skip it for read-only questions, reviews, or research.
+- **No nesting:** Check if you are already inside a linked worktree (`git rev-parse --git-dir` differs from `--git-common-dir`) or a harness-managed isolated workspace (e.g., `claude -w`, or a `branch`/`share` subagent workspace). If yes, stay there.
+- **Branch and folder naming:** Follow repo branch rules if present. Otherwise, branch off the default branch (or user-specified base branch) as `<type>/[<JIRA-KEY>-]<short-slug>` (`feat`, `fix`, or `chore`, matching `commit-message`), and flatten `/` to `-` for the folder name (e.g., branch `feat/ABC-10-add-auth` in `.worktrees/feat-ABC-10-add-auth`).
+- **Main checkout untouched:** Never switch branches, stage files, or edit code in the main checkout. Report the worktree path in your reply.
+- **Environment and cleanup:** Copy untracked local config (e.g., `.env`) into the worktree only when needed for builds or tests. Remove the worktree with `git worktree remove <path>` only after merge or explicit user confirmation — never auto-delete uncommitted or unmerged work.
+
 ## Task Skills
 
 Before these tasks, load the matching skill from `~/.agents/skills`. If the skill is unavailable, apply the fallback.

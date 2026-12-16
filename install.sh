@@ -1,8 +1,9 @@
 #!/usr/bin/env sh
 
 # Installs the shared agent setup on this device. Clones vendored skills at the
-# pins in vendor.lock, links local skills, and wires every installed harness
-# (Claude Code, OpenCode, Antigravity CLI, and Codex).
+# pins in vendor.lock, links local skills, ensures .worktrees/ is globally
+# ignored by git, and wires every installed harness (Claude Code, OpenCode,
+# Antigravity CLI, and Codex).
 # Usage: ./install.sh [--dry-run]
 # Optional: provide --dry-run to print each action without changing anything.
 # Requires git and jq. Safe to rerun. Rerun after editing AGENTS.md or local/.
@@ -170,6 +171,28 @@ for dir in "${root}"/local/skills/*/; do
     say "  excluded /skills/${name} from git"
   fi
 done
+
+say "Global gitignore (.worktrees/)"
+git_ignore=$(git config --global --get core.excludesfile 2>/dev/null || true)
+if [ -z "${git_ignore}" ]; then
+  git_ignore="${XDG_CONFIG_HOME:-${HOME}/.config}/git/ignore"
+else
+  case "${git_ignore}" in
+    '~/'*) git_ignore="${HOME}/${git_ignore#\~/}" ;;
+  esac
+fi
+if [ -f "${git_ignore}" ] && grep -qxF ".worktrees/" "${git_ignore}"; then
+  say "  ok ${git_ignore}"
+elif "${dry_run}"; then
+  say "  [dry-run] append .worktrees/ to ${git_ignore}"
+else
+  mkdir -p -- "$(dirname -- "${git_ignore}")"
+  if [ -s "${git_ignore}" ] && [ -n "$(tail -c 1 -- "${git_ignore}")" ]; then
+    printf '\n' >>"${git_ignore}"
+  fi
+  printf '%s\n' ".worktrees/" >>"${git_ignore}"
+  say "  added .worktrees/ to ${git_ignore}"
+fi
 
 if has claude "${HOME}/.claude"; then
   say "Claude Code (~/.claude)"

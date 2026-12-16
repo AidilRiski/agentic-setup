@@ -14,6 +14,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 
 - Optional: copy `~/.agents/local/` from another device before running `install.sh` to bring work or device-specific content.
 - `install.sh` only wires harnesses that are installed. Rerun it after installing a new harness.
+- `install.sh` adds `.worktrees/` to your global gitignore (`core.excludesfile`, defaulting to `~/.config/git/ignore`) so in-repo agent worktrees stay untracked.
 - Replaced files are kept as `<file>.bak-<timestamp>`.
 
 ## Layout
@@ -21,7 +22,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 ```text
 ~/.agents/
 ├── AGENTS.md                         # always-on rules for every harness, plus the task skill index
-├── install.sh                        # clones vendor/, links local skills, wires every harness
+├── install.sh                        # clones vendor/, links local skills, ignores .worktrees/, wires harnesses
 ├── update.sh                         # bumps the pins in vendor.lock
 ├── vendor.lock                       # <name> <git-url> <commit-sha> [<sparse-path>]
 ├── harnesses/
