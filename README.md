@@ -4,7 +4,7 @@ Harness-agnostic rules, skills, and settings shared by Claude Code, OpenCode, An
 
 ## Install
 
-Requires `git` and `jq`. Optional: install `pnpm` if you use VS Code, so `install.sh` can package the Cursor Ref extension.
+Requires `git` and `jq`. Optional: install `pnpm` if you use VS Code, so `install.sh` can package the VS Code extensions.
 
 ```sh
 git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
@@ -38,7 +38,8 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 │   │   ├── cli.json                  # merged into ~/.config/opencode/cli.json
 │   │   └── opencode.json             # merged into ~/.config/opencode/opencode.json
 │   └── vscode/
-│       ├── cursor-ref/               # VS Code extension, packaged and installed by install.sh
+│       ├── extensions/               # each folder is packaged and installed by install.sh
+│       │   └── cursor-ref/           # sends file and line references to harness terminals
 │       └── settings.json             # merged into the VS Code user settings.json
 ├── skills/
 │   ├── adr/                          # local
@@ -73,7 +74,8 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 - Codex cannot import files. Rerun `install.sh` after any rule change to regenerate its copy.
 - Codex settings (`~/.codex/config.toml`) are not managed yet. Safety rules (e.g., blocking `.env` reads), the tab title, and notifications are missing.
 - VS Code settings cap editor tab width (`workbench.editor.tabSizing` is `fixed`), so long harness titles are cut instead of widening terminal tabs. The panel terminal always shows its tab list on the right, even with one terminal (`terminal.integrated.tabs.hideCondition` is `never`). `install.sh` skips the VS Code `settings.json` if it has comments or trailing commas. Merge those by hand.
-- The Cursor Ref extension (`harnesses/vscode/cursor-ref/`) sends the active file's real path and selected lines (e.g., `/abs/path#L10-20`) to any harness running in a VS Code terminal. Press `Cmd+'` (`Ctrl+'`) to type it into the active terminal, or `Cmd+Shift+'` (`Ctrl+Shift+'`) to copy it. Change the format with the `cursorRef.rangeFormat` and `cursorRef.lineFormat` settings. `install.sh` packages it with `pnpm dlx @vscode/vsce` and installs it only when its `package.json` version is not installed, so bump the version after an edit.
+- `install.sh` packages each folder in `harnesses/vscode/extensions/` with `pnpm dlx @vscode/vsce` and installs it only when its `package.json` version is not installed, so bump the version after an edit.
+- The Cursor Ref extension (`harnesses/vscode/extensions/cursor-ref/`) sends the active file's real path and selected lines (e.g., `/abs/path#L10-20`) to any harness running in a VS Code terminal. Press `Cmd+'` (`Ctrl+'`) to type it into the active terminal, or `Cmd+Shift+'` (`Ctrl+Shift+'`) to copy it. Change the format with the `cursorRef.rangeFormat` and `cursorRef.lineFormat` settings.
 - Claude web (claude.ai, desktop, mobile) is not wired by `install.sh`. Point a chat at `harnesses/claude-web/INSTALL.md`, then paste and save what it produces.
 
 ## Skills

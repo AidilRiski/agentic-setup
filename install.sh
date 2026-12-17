@@ -4,11 +4,12 @@
 # pins in vendor.lock, links local skills, ensures .worktrees/ is globally
 # ignored by git, and wires every installed harness (Claude Code, OpenCode,
 # Antigravity CLI, and Codex), plus VS Code settings for harness terminal tabs
-# and the Cursor Ref extension. Bump its package.json version to reinstall it.
+# and the extensions in harnesses/vscode/extensions/. Bump an extension's
+# package.json version to reinstall it.
 # Usage: ./install.sh [--dry-run]
 # Optional: provide --dry-run to print each action without changing anything.
-# Requires git and jq. Optional: provide pnpm to install the Cursor Ref
-# extension. Safe to rerun. Rerun after editing AGENTS.md or local/.
+# Requires git and jq. Optional: provide pnpm to install the VS Code
+# extensions. Safe to rerun. Rerun after editing AGENTS.md or local/.
 # Replaced files are kept as <file>.bak-<timestamp>.
 
 set -eu
@@ -297,29 +298,36 @@ if has code "${vscode}"; then
       "${root}/local/harnesses/vscode/settings.json")"
   fi
 
-  # Packages and installs the Cursor Ref extension when its version changes.
-  ext_dir="${root}/harnesses/vscode/cursor-ref"
-  ext_id="$(jq -r '.publisher + "." + .name + "@" + .version' "${ext_dir}/package.json")"
-  if ! command -v code >/dev/null 2>&1; then
-    say "  skipped ${ext_id}: the code CLI is not on PATH"
-  elif code --list-extensions --show-versions 2>/dev/null | grep -qixF "${ext_id}"; then
-    say "  ok ${ext_id}"
-  elif ! command -v pnpm >/dev/null 2>&1; then
-    say "  skipped ${ext_id}: pnpm is needed to package it"
-  elif "${dry_run}"; then
-    say "  [dry-run] package and install ${ext_id}"
-  else
-    tmp="$(mktemp -d)"
-    if (cd -- "${ext_dir}" && pnpm dlx @vscode/vsce@3 package --skip-license \
-      --allow-missing-repository --out "${tmp}/cursor-ref.vsix") >"${tmp}/log" 2>&1 \
-      && code --install-extension "${tmp}/cursor-ref.vsix" --force >>"${tmp}/log" 2>&1; then
-      say "  installed ${ext_id}"
-    else
-      sed 's/^/    | /' "${tmp}/log"
-      say "  failed to install ${ext_id}"
-    fi
-    rm -rf -- "${tmp}"
+  # Packages and installs each extension in harnesses/vscode/extensions/ when
+  # its package.json version is not installed.
+  installed=""
+  if command -v code >/dev/null 2>&1; then
+    installed="$(code --list-extensions --show-versions 2>/dev/null || true)"
   fi
+  for ext_dir in "${root}"/harnesses/vscode/extensions/*/; do
+    [ -f "${ext_dir}package.json" ] || continue
+    ext_id="$(jq -r '.publisher + "." + .name + "@" + .version' "${ext_dir}package.json")"
+    if ! command -v code >/dev/null 2>&1; then
+      say "  skipped ${ext_id}: the code CLI is not on PATH"
+    elif printf '%s\n' "${installed}" | grep -qixF "${ext_id}"; then
+      say "  ok ${ext_id}"
+    elif ! command -v pnpm >/dev/null 2>&1; then
+      say "  skipped ${ext_id}: pnpm is needed to package it"
+    elif "${dry_run}"; then
+      say "  [dry-run] package and install ${ext_id}"
+    else
+      tmp="$(mktemp -d)"
+      if (cd -- "${ext_dir}" && pnpm dlx @vscode/vsce@3 package --skip-license \
+        --allow-missing-repository --out "${tmp}/ext.vsix") >"${tmp}/log" 2>&1 \
+        && code --install-extension "${tmp}/ext.vsix" --force >>"${tmp}/log" 2>&1; then
+        say "  installed ${ext_id}"
+      else
+        sed 's/^/    | /' "${tmp}/log"
+        say "  failed to install ${ext_id}"
+      fi
+      rm -rf -- "${tmp}"
+    fi
+  done
 fi
 
 say "Done. Start a new session in each harness to load the changes."
