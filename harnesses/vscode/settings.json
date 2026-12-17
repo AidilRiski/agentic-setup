@@ -2,5 +2,9 @@
   "workbench.editor.tabSizing": "fixed",
   "workbench.editor.tabSizingFixedMaxWidth": 320,
   "terminal.integrated.tabs.title": "${cwdFolder}",
-  "terminal.integrated.tabs.description": "${sequence}"
+  "terminal.integrated.tabs.description": "${sequence}",
+  "terminal.integrated.tabs.enabled": true,
+  "terminal.integrated.tabs.hideCondition": "never",
+  "terminal.integrated.tabs.location": "right",
+  "terminal.integrated.tabs.showActiveTerminal": "never"
 }

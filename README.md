@@ -71,7 +71,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 - Check Claude Code with `/memory` and `/skills`. Check `agy` with `/skills`.
 - Codex cannot import files. Rerun `install.sh` after any rule change to regenerate its copy.
 - Codex settings (`~/.codex/config.toml`) are not managed yet. Safety rules (e.g., blocking `.env` reads), the tab title, and notifications are missing.
-- VS Code settings cap editor tab width (`workbench.editor.tabSizing` is `fixed`), so long harness titles are cut instead of widening terminal tabs. `install.sh` skips the VS Code `settings.json` if it has comments or trailing commas. Merge those by hand.
+- VS Code settings cap editor tab width (`workbench.editor.tabSizing` is `fixed`), so long harness titles are cut instead of widening terminal tabs. The panel terminal always shows its tab list on the right, even with one terminal (`terminal.integrated.tabs.hideCondition` is `never`). `install.sh` skips the VS Code `settings.json` if it has comments or trailing commas. Merge those by hand.
 - Claude web (claude.ai, desktop, mobile) is not wired by `install.sh`. Point a chat at `harnesses/claude-web/INSTALL.md`, then paste and save what it produces.
 
 ## Skills
