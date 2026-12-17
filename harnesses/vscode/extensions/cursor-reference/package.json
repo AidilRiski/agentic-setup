@@ -7,7 +7,8 @@
   "license": "MIT",
   "engines": { "vscode": "^1.90.0" },
   "main": "./extension.js",
-  "files": ["extension.js"],
+  "icon": "icon.png",
+  "files": ["extension.js", "icon.png"],
   "activationEvents": [],
   "contributes": {
     "commands": [
