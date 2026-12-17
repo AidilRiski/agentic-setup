@@ -2,6 +2,9 @@
   "theme": "auto",
   "tui": "fullscreen",
   "effortLevel": "high",
+  "env": {
+    "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1"
+  },
   "statusLine": {
     "type": "command",
     "command": "bash ~/.agents/harnesses/claude-code/statusline-command.sh"
