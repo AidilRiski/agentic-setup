@@ -8,8 +8,7 @@
   "engines": { "vscode": "^1.90.0" },
   "main": "./extension.js",
   "icon": "icon.png",
-  "files": ["extension.js", "icon.png"],
-  "activationEvents": [],
+  "files": ["extension.js", "icon.png", "README.md"],
   "contributes": {
     "commands": [
       { "command": "cursorReference.sendToTerminal", "title": "Cursor Reference: Send to Terminal" },
