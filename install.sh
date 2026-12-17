@@ -3,7 +3,8 @@
 # Installs the shared agent setup on this device. Clones vendored skills at the
 # pins in vendor.lock, links local skills, ensures .worktrees/ is globally
 # ignored by git, and wires every installed harness (Claude Code, OpenCode,
-# Antigravity CLI, and Codex), plus VS Code settings for harness terminal tabs.
+# Antigravity CLI, and Codex), plus VS Code settings for harness terminal tabs
+# and the Cursor Ref extension. Bump its package.json version to reinstall it.
 # Usage: ./install.sh [--dry-run]
 # Optional: provide --dry-run to print each action without changing anything.
 # Requires git and jq. Safe to rerun. Rerun after editing AGENTS.md or local/.
@@ -293,6 +294,30 @@ if has code "${vscode}"; then
     write_json "${live}" "$(merge_settings "${live}" \
       "${root}/harnesses/vscode/settings.json" \
       "${root}/local/harnesses/vscode/settings.json")"
+  fi
+
+  # Packages and installs the Cursor Ref extension when its version changes.
+  ext_dir="${root}/harnesses/vscode/cursor-ref"
+  ext_id="$(jq -r '.publisher + "." + .name + "@" + .version' "${ext_dir}/package.json")"
+  if ! command -v code >/dev/null 2>&1; then
+    say "  skipped ${ext_id}: the code CLI is not on PATH"
+  elif code --list-extensions --show-versions 2>/dev/null | grep -qxF "${ext_id}"; then
+    say "  ok ${ext_id}"
+  elif ! command -v npx >/dev/null 2>&1; then
+    say "  skipped ${ext_id}: npx is needed to package it"
+  elif "${dry_run}"; then
+    say "  [dry-run] package and install ${ext_id}"
+  else
+    tmp="$(mktemp -d)"
+    if (cd -- "${ext_dir}" && npx --yes @vscode/vsce@3 package --skip-license \
+      --allow-missing-repository --out "${tmp}/cursor-ref.vsix") >"${tmp}/log" 2>&1 \
+      && code --install-extension "${tmp}/cursor-ref.vsix" --force >>"${tmp}/log" 2>&1; then
+      say "  installed ${ext_id}"
+    else
+      sed 's/^/    | /' "${tmp}/log"
+      say "  failed to install ${ext_id}"
+    fi
+    rm -rf -- "${tmp}"
   fi
 fi
 
