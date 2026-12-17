@@ -7,7 +7,7 @@
 # and the Cursor Ref extension. Bump its package.json version to reinstall it.
 # Usage: ./install.sh [--dry-run]
 # Optional: provide --dry-run to print each action without changing anything.
-# Requires git and jq. Optional: provide npx (Node.js) to install the Cursor Ref
+# Requires git and jq. Optional: provide pnpm to install the Cursor Ref
 # extension. Safe to rerun. Rerun after editing AGENTS.md or local/.
 # Replaced files are kept as <file>.bak-<timestamp>.
 
@@ -304,13 +304,13 @@ if has code "${vscode}"; then
     say "  skipped ${ext_id}: the code CLI is not on PATH"
   elif code --list-extensions --show-versions 2>/dev/null | grep -qixF "${ext_id}"; then
     say "  ok ${ext_id}"
-  elif ! command -v npx >/dev/null 2>&1; then
-    say "  skipped ${ext_id}: npx is needed to package it"
+  elif ! command -v pnpm >/dev/null 2>&1; then
+    say "  skipped ${ext_id}: pnpm is needed to package it"
   elif "${dry_run}"; then
     say "  [dry-run] package and install ${ext_id}"
   else
     tmp="$(mktemp -d)"
-    if (cd -- "${ext_dir}" && npx --yes @vscode/vsce@3 package --skip-license \
+    if (cd -- "${ext_dir}" && pnpm dlx @vscode/vsce@3 package --skip-license \
       --allow-missing-repository --out "${tmp}/cursor-ref.vsix") >"${tmp}/log" 2>&1 \
       && code --install-extension "${tmp}/cursor-ref.vsix" --force >>"${tmp}/log" 2>&1; then
       say "  installed ${ext_id}"
