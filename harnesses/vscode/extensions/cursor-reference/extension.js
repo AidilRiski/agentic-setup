@@ -16,10 +16,10 @@ function fill(template, vars) {
 function buildReferenceString() {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.uri.scheme !== "file") {
-    vscode.window.showWarningMessage("Cursor Ref: no saved file is active.");
+    vscode.window.showWarningMessage("Cursor Reference: no saved file is active.");
     return undefined;
   }
-  const cfg = vscode.workspace.getConfiguration("cursorRef");
+  const cfg = vscode.workspace.getConfiguration("cursorReference");
   const path = realPath(editor.document.uri);
 
   const refs = editor.selections.map((sel) => {
@@ -38,20 +38,20 @@ function buildReferenceString() {
 
 function activate(context) {
   context.subscriptions.push(
-    vscode.commands.registerCommand("cursorRef.sendToTerminal", async () => {
+    vscode.commands.registerCommand("cursorReference.sendToTerminal", async () => {
       const ref = buildReferenceString();
       if (!ref) return;
       const term = vscode.window.activeTerminal;
       if (!term) {
         await vscode.env.clipboard.writeText(ref);
-        vscode.window.showInformationMessage(`Cursor Ref: no terminal open, copied ${ref}`);
+        vscode.window.showInformationMessage(`Cursor Reference: no terminal open, copied ${ref}`);
         return;
       }
       // false = do not press Enter, so the reference lands in the input.
       term.sendText(`${ref} `, false);
-      if (vscode.workspace.getConfiguration("cursorRef").get("focusTerminal")) term.show(false);
+      if (vscode.workspace.getConfiguration("cursorReference").get("focusTerminal")) term.show(false);
     }),
-    vscode.commands.registerCommand("cursorRef.copy", async () => {
+    vscode.commands.registerCommand("cursorReference.copy", async () => {
       const ref = buildReferenceString();
       if (!ref) return;
       await vscode.env.clipboard.writeText(ref);

@@ -1,6 +1,6 @@
 {
-  "name": "cursor-ref",
-  "displayName": "Cursor Ref",
+  "name": "cursor-reference",
+  "displayName": "Cursor Reference",
   "description": "Send the active file's real path and selected lines to the terminal or clipboard.",
   "version": "0.1.0",
   "publisher": "AidilRiski",
@@ -11,42 +11,42 @@
   "activationEvents": [],
   "contributes": {
     "commands": [
-      { "command": "cursorRef.sendToTerminal", "title": "Cursor Ref: Send to Terminal" },
-      { "command": "cursorRef.copy", "title": "Cursor Ref: Copy to Clipboard" }
+      { "command": "cursorReference.sendToTerminal", "title": "Cursor Reference: Send to Terminal" },
+      { "command": "cursorReference.copy", "title": "Cursor Reference: Copy to Clipboard" }
     ],
     "keybindings": [
       {
-        "command": "cursorRef.sendToTerminal",
+        "command": "cursorReference.sendToTerminal",
         "key": "ctrl+'",
         "mac": "cmd+'",
         "when": "editorTextFocus"
       },
       {
-        "command": "cursorRef.copy",
+        "command": "cursorReference.copy",
         "key": "ctrl+shift+'",
         "mac": "cmd+shift+'",
         "when": "editorTextFocus"
       }
     ],
     "configuration": {
-      "title": "Cursor Ref",
+      "title": "Cursor Reference",
       "properties": {
-        "cursorRef.rangeFormat": {
+        "cursorReference.rangeFormat": {
           "type": "string",
           "default": "${path}#L${start}-${end}",
           "description": "Format for a multi-line selection. Variables: ${path}, ${start}, ${end}."
         },
-        "cursorRef.lineFormat": {
+        "cursorReference.lineFormat": {
           "type": "string",
           "default": "${path}#L${start}",
           "description": "Format for a cursor or single-line selection. Variables: ${path}, ${start}."
         },
-        "cursorRef.includeLineWithoutSelection": {
+        "cursorReference.includeLineWithoutSelection": {
           "type": "boolean",
           "default": true,
           "description": "Include the cursor line when nothing is selected. Set to false to send only the path."
         },
-        "cursorRef.focusTerminal": {
+        "cursorReference.focusTerminal": {
           "type": "boolean",
           "default": true,
           "description": "Focus the terminal after sending the reference."
