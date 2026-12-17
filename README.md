@@ -34,9 +34,11 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 │   │   └── statusline-command.sh     # status line script
 │   ├── claude-web/
 │   │   └── INSTALL.md                # steps Claude web follows to port this setup
-│   └── opencode/
-│       ├── cli.json                  # merged into ~/.config/opencode/cli.json
-│       └── opencode.json             # merged into ~/.config/opencode/opencode.json
+│   ├── opencode/
+│   │   ├── cli.json                  # merged into ~/.config/opencode/cli.json
+│   │   └── opencode.json             # merged into ~/.config/opencode/opencode.json
+│   └── vscode/
+│       └── settings.json             # merged into the VS Code user settings.json
 ├── skills/
 │   ├── adr/                          # local
 │   ├── commit-message/               # local
@@ -64,9 +66,12 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | OpenCode | `~/.config/opencode/AGENTS.md -> ~/.agents/AGENTS.md`, plus `local/AGENTS.md` in `instructions` | `instructions` in `opencode.json` | Native `~/.agents/skills` | `harnesses/opencode/opencode.json` and `cli.json` merged into the live files |
 | `agy` | `~/.gemini/AGENTS.md` includes `AGENTS.md` and `local/AGENTS.md` | `~/.gemini/config/rules/i-have-adhd.md` | `~/.gemini/config/skills -> ~/.agents/skills` | `harnesses/agy/settings.json` merged into `~/.gemini/antigravity-cli/settings.json` |
 | Codex | `~/.codex/AGENTS.md`, a generated copy of `AGENTS.md`, the ADHD `SKILL.md`, and `local/AGENTS.md` | Included in the generated copy | Native `$HOME/.agents/skills` | None |
+| VS Code | None | None | None | `harnesses/vscode/settings.json` merged into `~/Library/Application Support/Code/User/settings.json` (macOS) or `~/.config/Code/User/settings.json` (Linux) |
 
 - Check Claude Code with `/memory` and `/skills`. Check `agy` with `/skills`.
 - Codex cannot import files. Rerun `install.sh` after any rule change to regenerate its copy.
+- Codex settings (`~/.codex/config.toml`) are not managed yet. Safety rules (e.g., blocking `.env` reads), the tab title, and notifications are missing.
+- VS Code settings cap editor tab width (`workbench.editor.tabSizing` is `fixed`), so long harness titles are cut instead of widening terminal tabs. `install.sh` skips the VS Code `settings.json` if it has comments or trailing commas. Merge those by hand.
 - Claude web (claude.ai, desktop, mobile) is not wired by `install.sh`. Point a chat at `harnesses/claude-web/INSTALL.md`, then paste and save what it produces.
 
 ## Skills

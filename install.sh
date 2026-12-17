@@ -3,7 +3,7 @@
 # Installs the shared agent setup on this device. Clones vendored skills at the
 # pins in vendor.lock, links local skills, ensures .worktrees/ is globally
 # ignored by git, and wires every installed harness (Claude Code, OpenCode,
-# Antigravity CLI, and Codex).
+# Antigravity CLI, and Codex), plus VS Code settings for harness terminal tabs.
 # Usage: ./install.sh [--dry-run]
 # Optional: provide --dry-run to print each action without changing anything.
 # Requires git and jq. Safe to rerun. Rerun after editing AGENTS.md or local/.
@@ -276,6 +276,24 @@ $(awk 'NR == 1 && /^---$/ { fm = 1; next } fm && /^---$/ { fm = 0; next } !fm' "
 $(cat -- "${root}/local/AGENTS.md")"
   fi
   write_file "${HOME}/.codex/AGENTS.md" "${rules}"
+fi
+
+case "$(uname -s)" in
+  Darwin) vscode="${HOME}/Library/Application Support/Code/User" ;;
+  *) vscode="${XDG_CONFIG_HOME:-${HOME}/.config}/Code/User" ;;
+esac
+if has code "${vscode}"; then
+  say "VS Code (${vscode})"
+  live="${vscode}/settings.json"
+  # VS Code allows comments and trailing commas, which jq cannot parse.
+  if [ -f "${live}" ] && ! jq -e . "${live}" >/dev/null 2>&1; then
+    say "  skipped ${live}: not plain JSON (comments or trailing commas)."
+    say "  Merge harnesses/vscode/settings.json into it by hand."
+  else
+    write_json "${live}" "$(merge_settings "${live}" \
+      "${root}/harnesses/vscode/settings.json" \
+      "${root}/local/harnesses/vscode/settings.json")"
+  fi
 fi
 
 say "Done. Start a new session in each harness to load the changes."

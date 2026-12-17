@@ -1,0 +1,6 @@
+{
+  "workbench.editor.tabSizing": "fixed",
+  "workbench.editor.tabSizingFixedMaxWidth": 200,
+  "terminal.integrated.tabs.title": "${cwdFolder}",
+  "terminal.integrated.tabs.description": "${sequence}"
+}
