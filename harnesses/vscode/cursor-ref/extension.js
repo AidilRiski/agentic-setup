@@ -13,7 +13,7 @@ function fill(template, vars) {
   return template.replace(/\$\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 }
 
-function buildRef() {
+function buildReferenceString() {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.document.uri.scheme !== "file") {
     vscode.window.showWarningMessage("Cursor Ref: no saved file is active.");
@@ -39,7 +39,7 @@ function buildRef() {
 function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand("cursorRef.sendToTerminal", async () => {
-      const ref = buildRef();
+      const ref = buildReferenceString();
       if (!ref) return;
       const term = vscode.window.activeTerminal;
       if (!term) {
@@ -52,7 +52,7 @@ function activate(context) {
       if (vscode.workspace.getConfiguration("cursorRef").get("focusTerminal")) term.show(false);
     }),
     vscode.commands.registerCommand("cursorRef.copy", async () => {
-      const ref = buildRef();
+      const ref = buildReferenceString();
       if (!ref) return;
       await vscode.env.clipboard.writeText(ref);
       vscode.window.setStatusBarMessage(`Copied ${ref}`, 2000);

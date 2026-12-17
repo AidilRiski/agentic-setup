@@ -7,7 +7,8 @@
 # and the Cursor Ref extension. Bump its package.json version to reinstall it.
 # Usage: ./install.sh [--dry-run]
 # Optional: provide --dry-run to print each action without changing anything.
-# Requires git and jq. Safe to rerun. Rerun after editing AGENTS.md or local/.
+# Requires git and jq. Optional: provide npx (Node.js) to install the Cursor Ref
+# extension. Safe to rerun. Rerun after editing AGENTS.md or local/.
 # Replaced files are kept as <file>.bak-<timestamp>.
 
 set -eu
@@ -301,7 +302,7 @@ if has code "${vscode}"; then
   ext_id="$(jq -r '.publisher + "." + .name + "@" + .version' "${ext_dir}/package.json")"
   if ! command -v code >/dev/null 2>&1; then
     say "  skipped ${ext_id}: the code CLI is not on PATH"
-  elif code --list-extensions --show-versions 2>/dev/null | grep -qxF "${ext_id}"; then
+  elif code --list-extensions --show-versions 2>/dev/null | grep -qixF "${ext_id}"; then
     say "  ok ${ext_id}"
   elif ! command -v npx >/dev/null 2>&1; then
     say "  skipped ${ext_id}: npx is needed to package it"

@@ -4,7 +4,7 @@ Harness-agnostic rules, skills, and settings shared by Claude Code, OpenCode, An
 
 ## Install
 
-Requires `git` and `jq`.
+Requires `git` and `jq`. Optional: install Node.js (for `npx`) if you use VS Code, so `install.sh` can package the Cursor Ref extension.
 
 ```sh
 git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
