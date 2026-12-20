@@ -218,7 +218,7 @@ Every `.f` formula box is followed by a `.lg` legend that defines each symbol, i
 
 ## 6. Render and Fit
 1. Write the HTML code to the scratchpad.
-2. Render with `google-chrome --headless --no-sandbox --disable-gpu --no-pdf-header-footer --print-to-pdf=OUT.pdf IN.html` or equivalents.
+2. Render with `chromium --headless --no-sandbox --disable-gpu --no-pdf-header-footer --print-to-pdf=OUT.pdf IN.html`. Use `google-chrome` with the same flags if that is the installed browser. Either one meets the `chromium` dependency in `~/.agents/deps.json`.
 3. Check the page count with `pdfinfo OUT.pdf | grep Pages` or equivalents. The target is exactly 2 pages, with the second page mostly full.
 4. Preview with `pdftoppm -r 70 -png OUT.pdf prev` or equivalents and look at both pages.
 5. To fit if it runs over 2 pages, lower the body font size in 0.2pt steps (minimum 6.5pt), then trim prose. If page 2 is under half full, raise the font size. Never cut a formula or a worked answer to make it fit.
