@@ -4,7 +4,7 @@
     "claude-code": ["jq", "bc", "notifier"],
     "vscode": ["node", "pnpm"],
     "diagrams": ["drawio", "graphviz", "mmdc", "chromium", "python3"],
-    "exam": ["chromium", "poppler", "python3"],
+    "exams": ["chromium", "poppler", "python3"],
     "git-hosting": ["gh", "glab"]
   },
   "tools": {

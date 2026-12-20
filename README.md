@@ -25,7 +25,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 ~/.agents/deps.sh check                     # every group
 ~/.agents/deps.sh install diagrams          # one group
 ~/.agents/deps.sh install bc gh             # single tools
-~/.agents/deps.sh install --dry-run exam    # print the commands only
+~/.agents/deps.sh install --dry-run exams   # print the commands only
 ```
 
 | Group | Needed for |
@@ -34,7 +34,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | `claude-code` | Status line and notifications |
 | `vscode` | Packaging the VS Code extensions |
 | `diagrams` | `drawio-skill` and `mermaid-skill` |
-| `exam` | `exam-cheat-sheet` |
+| `exams` | `exam-cheat-sheet` |
 | `git-hosting` | GitHub and GitLab from the command line |
 
 - `install` prints the commands and asks before running them.
