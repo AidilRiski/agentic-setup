@@ -68,7 +68,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | OpenCode | `~/.config/opencode/AGENTS.md -> ~/.agents/AGENTS.md`, plus `local/AGENTS.md` in `instructions` | `instructions` in `opencode.json` | Native `~/.agents/skills` | `harnesses/opencode/opencode.json` and `cli.json` merged into the live files |
 | `agy` | `~/.gemini/AGENTS.md` includes `AGENTS.md` and `local/AGENTS.md` | `~/.gemini/config/rules/i-have-adhd.md` | `~/.gemini/config/skills -> ~/.agents/skills` | `harnesses/agy/settings.json` merged into `~/.gemini/antigravity-cli/settings.json` |
 | Codex | `~/.codex/AGENTS.md`, a generated copy of `AGENTS.md`, the ADHD `SKILL.md`, and `local/AGENTS.md` | Included in the generated copy | Native `$HOME/.agents/skills` | None |
-| VS Code | None | None | None | `harnesses/vscode/settings.json` merged into `~/Library/Application Support/Code/User/settings.json` (macOS) or `~/.config/Code/User/settings.json` (Linux) |
+| VS Code | None | None | None | `harnesses/vscode/settings.json` merged into `<build>/User/settings.json` for each build folder that exists (`Code`, `Code - OSS`, or `VSCodium`), under `~/Library/Application Support/` (macOS) or `~/.config/` (Linux) |
 
 - Check Claude Code with `/memory` and `/skills`. Check `agy` with `/skills`.
 - Codex cannot import files. Rerun `install.sh` after any rule change to regenerate its copy.
