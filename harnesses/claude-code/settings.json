@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); msg=$(jq -r '.message // \"Needs your attention.\"' <<<\"$input\"); [[ ! \"$msg\" =~ [.!?]$ ]] && msg=\"${msg}.\"; grrr send --appId ClaudeCodeNotifier --title \"Claude Code\" --threadId claude-code --sound default --reactivate \"$msg\""
+            "command": "msg=$(jq -r '.message // \"Needs your attention.\"'); case \"$msg\" in *[.!?]) ;; *) msg=\"${msg}.\" ;; esac; if command -v grrr >/dev/null 2>&1; then grrr send --appId ClaudeCodeNotifier --title \"Claude Code\" --threadId claude-code --sound default --reactivate \"$msg\"; elif command -v notify-send >/dev/null 2>&1; then notify-send --app-name \"Claude Code\" -- \"Claude Code\" \"$msg\"; fi"
           }
         ]
       }

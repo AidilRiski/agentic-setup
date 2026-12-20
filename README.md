@@ -119,6 +119,6 @@ Commit tracked changes on a branch and raise a small PR. Never commit `local/` o
 - OpenCode reads both `~/.claude/skills` and `~/.agents/skills`. They resolve to the same folder, so the duplicates are harmless.
 - `agy` has a 24 KB limit per rules file.
 - `agy` permission targets are exact paths, absolute or relative to the workspace, with no globs. `harnesses/agy/settings.json` covers credential folders, harness settings files, and `.env` at the workspace root only. It cannot match `.env` in subfolders, `.env.*`, `credentials*`, or `secrets*` the way the Claude Code and OpenCode rules do.
-- The Claude Code `Notification` hook uses `grrr`. Without it, the hook fails quietly.
+- The Claude Code `Notification` hook uses `grrr` (macOS) if it is installed, then `notify-send` (Linux). Without either, no notification appears.
 - Shells launched from VS Code set `GIT_ASKPASS`. `install.sh` and `update.sh` unset it and set `GIT_TERMINAL_PROMPT=0`.
 - File-tool permissions in every harness can be bypassed by shell commands (e.g., `cat .env`).
