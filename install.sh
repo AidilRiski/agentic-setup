@@ -282,22 +282,42 @@ $(cat -- "${root}/local/AGENTS.md")"
 fi
 
 case "$(uname -s)" in
-  Darwin) vscode="${HOME}/Library/Application Support/Code/User" ;;
-  *) vscode="${XDG_CONFIG_HOME:-${HOME}/.config}/Code/User" ;;
+  Darwin) vscode_base="${HOME}/Library/Application Support" ;;
+  *) vscode_base="${XDG_CONFIG_HOME:-${HOME}/.config}" ;;
 esac
-if has code "${vscode}"; then
-  say "VS Code (${vscode})"
-  live="${vscode}/settings.json"
-  # VS Code allows comments and trailing commas, which jq cannot parse.
-  if [ -f "${live}" ] && ! jq -e . "${live}" >/dev/null 2>&1; then
-    say "  skipped ${live}: not plain JSON (comments or trailing commas)."
-    say "  Merge harnesses/vscode/settings.json into it by hand."
-  else
-    write_json "${live}" "$(merge_settings "${live}" \
-      "${root}/harnesses/vscode/settings.json" \
-      "${root}/local/harnesses/vscode/settings.json")"
+# User settings folders of each VS Code build on this device: Microsoft's build
+# (Code), the open-source build that Arch-based distributions ship as code
+# (Code - OSS), and VSCodium.
+vscode_dirs=""
+for build in "Code" "Code - OSS" "VSCodium"; do
+  if [ -d "${vscode_base}/${build}/User" ]; then
+    vscode_dirs="${vscode_dirs}${vscode_base}/${build}/User
+"
   fi
+done
+if [ -n "${vscode_dirs}" ] || command -v code >/dev/null 2>&1; then
+  if [ -z "${vscode_dirs}" ]; then
+    say "VS Code"
+    say "  skipped settings: no user settings folder found. Open VS Code once, then rerun."
+  fi
+  while IFS= read -r vscode; do
+    [ -n "${vscode}" ] || continue
+    say "VS Code (${vscode})"
+    live="${vscode}/settings.json"
+    # VS Code allows comments and trailing commas, which jq cannot parse.
+    if [ -f "${live}" ] && ! jq -e . "${live}" >/dev/null 2>&1; then
+      say "  skipped ${live}: not plain JSON (comments or trailing commas)."
+      say "  Merge harnesses/vscode/settings.json into it by hand."
+    else
+      write_json "${live}" "$(merge_settings "${live}" \
+        "${root}/harnesses/vscode/settings.json" \
+        "${root}/local/harnesses/vscode/settings.json")"
+    fi
+  done <<EOF
+${vscode_dirs}
+EOF
 
+  say "VS Code extensions"
   # Packages and installs each extension in harnesses/vscode/extensions/ when
   # its package.json version is not installed.
   installed=""
