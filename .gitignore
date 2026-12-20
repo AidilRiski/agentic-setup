@@ -3,3 +3,7 @@
 
 # Device-specific rules and skills, never committed
 /local/
+
+# Skills that Claude Code syncs from claude.ai
+/skills/synced/
+/skills/.trash/
