@@ -17,6 +17,7 @@ These rules, skills, and harness settings come from one harness-agnostic setup i
 | New skill | `skills/<name>/SKILL.md` |
 | Work or device-specific rule, reference, or skill | `local/AGENTS.md`, `local/harnesses/<harness>/instructions.md`, `local/references/<skill>.md`, or `local/skills/<name>/` (not tracked) |
 | Upstream skill | Never edit `vendor/`. Run `update.sh` to bump `vendor.lock`, then `install.sh` |
+| Tool that a rule, skill, or setting needs | `deps.json` |
 | Harness setting | `harnesses/<harness>/*.json`, personal keys only, never secrets. Device or work values go in `local/harnesses/<harness>/*.json` |
 
 ## Language
@@ -77,7 +78,7 @@ When an MCP server or tool is unavailable (e.g., auth expired, needs authenticat
 When a task needs a CLI, binary, or package that is not installed (e.g., `command not found`, a tool a skill requires, a missing Python module):
 
 - Stop. Do NOT switch to an alternative tool, web API, fallback renderer, or workaround (e.g., Kroki instead of `mmdc`, another PDF renderer instead of `chromium`), even when a skill offers one.
-- Ask the user to install it. Name the dependency, what needs it, and the install command for this OS (e.g., `sudo pacman -S bc`, `brew install jq`). Do not install it yourself.
+- Ask the user to install it. Name the dependency, what needs it, and the install command for this OS (e.g., `sudo pacman -S bc`, `brew install jq`). If `~/.agents/deps.json` lists the tool, give `~/.agents/deps.sh install <tool>` instead. Do not install it yourself.
 - Wait for confirmation, then retry the original command and continue the task.
 - Exception: use an alternative only if the user explicitly asks for or approves it.
 - This rule overrides fallbacks in skills, including `vendor/` skills.

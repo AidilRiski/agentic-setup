@@ -9,7 +9,8 @@
 # Usage: ./install.sh [--dry-run]
 # Optional: provide --dry-run to print each action without changing anything.
 # Requires git and jq. Optional: provide pnpm to install the VS Code
-# extensions. Safe to rerun. Rerun after editing AGENTS.md or local/.
+# extensions. Ends with a list of missing tools from deps.json, and deps.sh
+# installs them. Safe to rerun. Rerun after editing AGENTS.md or local/.
 # Replaced files are kept as <file>.bak-<timestamp>.
 
 set -eu
@@ -24,7 +25,7 @@ fi
 
 for cmd in git jq; do
   command -v "${cmd}" >/dev/null 2>&1 || {
-    echo "Missing dependency: ${cmd}" >&2
+    echo "Missing dependency: ${cmd}. Run: $(dirname -- "${0}")/deps.sh install core" >&2
     exit 1
   }
 done
@@ -349,5 +350,8 @@ EOF
     fi
   done
 fi
+
+say "Dependencies (deps.json)"
+"${root}/deps.sh" check || true
 
 say "Done. Start a new session in each harness to load the changes."

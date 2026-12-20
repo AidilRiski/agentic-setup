@@ -4,7 +4,7 @@ Harness-agnostic rules, skills, and settings shared by Claude Code, OpenCode, An
 
 ## Install
 
-Requires `git` and `jq`. Optional: install `pnpm` if you use VS Code, so `install.sh` can package the VS Code extensions.
+Requires `git` and `jq`. Other tools are optional, and [Dependencies](#dependencies) lists them by feature.
 
 ```sh
 git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
@@ -17,12 +17,37 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 - `install.sh` adds `.worktrees/` to your global gitignore (`core.excludesfile`, defaulting to `~/.config/git/ignore`) so in-repo agent worktrees stay untracked.
 - Replaced files are kept as `<file>.bak-<timestamp>`.
 
+## Dependencies
+
+`install.sh` ends with a list of missing tools and never installs them. Use `deps.sh` with any tool or group name from [`deps.json`](deps.json):
+
+```sh
+~/.agents/deps.sh check                     # every group
+~/.agents/deps.sh install diagrams          # one group
+~/.agents/deps.sh install bc gh             # single tools
+~/.agents/deps.sh install --dry-run exam    # print the commands only
+```
+
+| Group | Needed for |
+|-------|------------|
+| `core` | `install.sh` and `update.sh` |
+| `claude-code` | Status line and notifications |
+| `vscode` | Packaging the VS Code extensions |
+| `diagrams` | `drawio-skill` and `mermaid-skill` |
+| `exam` | `exam-cheat-sheet` |
+| `git-hosting` | GitHub and GitLab from the command line |
+
+- `install` prints the commands and asks before running them.
+- It uses `pacman`, `apt`, `dnf`, or `brew`, then `pnpm` for tools the system package manager does not have. Tools with no package are listed with a download link.
+
 ## Layout
 
 ```text
 ~/.agents/
 ├── AGENTS.md                         # always-on rules for every harness, plus the task skill index
 ├── install.sh                        # clones vendor/, links local skills, ignores .worktrees/, wires harnesses
+├── deps.json                         # tools this setup uses, by group, with package names
+├── deps.sh                           # checks and installs the tools in deps.json
 ├── update.sh                         # bumps the pins in vendor.lock
 ├── vendor.lock                       # <name> <git-url> <commit-sha> [<sparse-path>]
 ├── harnesses/
@@ -104,6 +129,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | Add a skill | Create `skills/<name>/SKILL.md`, or `local/skills/<name>/SKILL.md` for a device-only skill, then run `install.sh` |
 | Add an upstream skill | Add a line to `vendor.lock`, symlink its skill folder into `skills/`, then run `install.sh` |
 | Update upstream skills | Run `update.sh`, review `git diff vendor.lock`, then run `install.sh` |
+| Add a dependency | Add the tool to `tools` and to a group in `deps.json`. `bin` lists commands or paths, and any match counts as installed |
 | Change a harness setting | Edit `harnesses/<harness>/*.json`, or `local/harnesses/<harness>/*.json` for device or work values, then run `install.sh` |
 
 Commit tracked changes on a branch and raise a small PR. Never commit `local/` or `vendor/`.

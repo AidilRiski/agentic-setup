@@ -1,0 +1,82 @@
+{
+  "groups": {
+    "core": ["git", "jq"],
+    "claude-code": ["jq", "bc", "notifier"],
+    "vscode": ["node", "pnpm"],
+    "diagrams": ["drawio", "graphviz", "mmdc", "chromium", "python3"],
+    "exam": ["chromium", "poppler", "python3"],
+    "git-hosting": ["gh", "glab"]
+  },
+  "tools": {
+    "git": {
+      "bin": ["git"],
+      "packages": { "pacman": "git", "brew": "git", "apt": "git", "dnf": "git" },
+      "url": "https://git-scm.com/downloads"
+    },
+    "jq": {
+      "bin": ["jq"],
+      "packages": { "pacman": "jq", "brew": "jq", "apt": "jq", "dnf": "jq" },
+      "url": "https://jqlang.org/download/"
+    },
+    "bc": {
+      "bin": ["bc"],
+      "packages": { "pacman": "bc", "brew": "bc", "apt": "bc", "dnf": "bc" },
+      "url": "https://www.gnu.org/software/bc/"
+    },
+    "notifier": {
+      "bin": ["grrr", "notify-send"],
+      "packages": { "pacman": "libnotify", "brew": "moltenbits/tap/growlrrr", "apt": "libnotify-bin", "dnf": "libnotify" },
+      "url": { "macos": "https://github.com/moltenbits/growlrrr", "linux": "https://gitlab.gnome.org/GNOME/libnotify" }
+    },
+    "node": {
+      "bin": ["node"],
+      "packages": { "pacman": "nodejs", "brew": "node", "apt": "nodejs", "dnf": "nodejs" },
+      "url": "https://nodejs.org/en/download"
+    },
+    "pnpm": {
+      "bin": ["pnpm"],
+      "packages": { "pacman": "pnpm", "brew": "pnpm", "dnf": "pnpm" },
+      "url": "https://pnpm.io/installation"
+    },
+    "drawio": {
+      "bin": ["drawio", "/Applications/draw.io.app/Contents/MacOS/draw.io"],
+      "packages": { "pacman": "drawio-desktop", "brew": "drawio" },
+      "url": "https://github.com/jgraph/drawio-desktop/releases"
+    },
+    "graphviz": {
+      "bin": ["dot"],
+      "packages": { "pacman": "graphviz", "brew": "graphviz", "apt": "graphviz", "dnf": "graphviz" },
+      "url": "https://graphviz.org/download/"
+    },
+    "mmdc": {
+      "bin": ["mmdc"],
+      "packages": { "pacman": "mermaid-cli", "brew": "mermaid-cli", "pnpm": "@mermaid-js/mermaid-cli" },
+      "url": "https://github.com/mermaid-js/mermaid-cli"
+    },
+    "chromium": {
+      "bin": ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"],
+      "packages": { "pacman": "chromium", "brew": "google-chrome", "apt": "chromium", "dnf": "chromium" },
+      "url": "https://www.google.com/chrome/"
+    },
+    "poppler": {
+      "bin": ["pdfinfo"],
+      "packages": { "pacman": "poppler", "brew": "poppler", "apt": "poppler-utils", "dnf": "poppler-utils" },
+      "url": "https://poppler.freedesktop.org/"
+    },
+    "python3": {
+      "bin": ["python3"],
+      "packages": { "pacman": "python", "brew": "python", "apt": "python3", "dnf": "python3" },
+      "url": "https://www.python.org/downloads/"
+    },
+    "gh": {
+      "bin": ["gh"],
+      "packages": { "pacman": "github-cli", "brew": "gh", "apt": "gh", "dnf": "gh" },
+      "url": "https://cli.github.com/"
+    },
+    "glab": {
+      "bin": ["glab"],
+      "packages": { "pacman": "glab", "brew": "glab", "apt": "glab", "dnf": "glab" },
+      "url": "https://gitlab.com/gitlab-org/cli"
+    }
+  }
+}
