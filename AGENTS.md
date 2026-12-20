@@ -72,6 +72,16 @@ When an MCP server or tool is unavailable (e.g., auth expired, needs authenticat
 - Wait for confirmation, then retry the original MCP call and continue the task.
 - Exception: use an alternative only if the user explicitly approves it.
 
+## Missing Dependencies
+
+When a task needs a CLI, binary, or package that is not installed (e.g., `command not found`, a tool a skill requires, a missing Python module):
+
+- Stop. Do NOT switch to an alternative tool, web API, fallback renderer, or workaround (e.g., Kroki instead of `mmdc`, another PDF renderer instead of `chromium`), even when a skill offers one.
+- Ask the user to install it. Name the dependency, what needs it, and the install command for this OS (e.g., `sudo pacman -S bc`, `brew install jq`). Do not install it yourself.
+- Wait for confirmation, then retry the original command and continue the task.
+- Exception: use an alternative only if the user explicitly asks for or approves it.
+- This rule overrides fallbacks in skills, including `vendor/` skills.
+
 ## Shell Commands
 
 Do not comment on or narrate the user's shell commands. Only respond when there is something actionable — an error to explain, a question asked, or a next step that needs input.
