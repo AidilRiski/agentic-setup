@@ -241,7 +241,7 @@ if [ "${action}" = install ] && [ "${1:-}" = "--dry-run" ]; then
   dry_run=true
   shift
 fi
-for arg in "${@}"; do
+for arg do
   case "${arg}" in -*) die "Unknown option: ${arg}" ;; esac
 done
 if [ "${action}" = install ] && [ "${#}" -eq 0 ]; then
@@ -264,4 +264,4 @@ if ! has jq; then
 fi
 
 validate
-"${action}" "${@}"
+"${action}" ${1+"${@}"}
