@@ -45,6 +45,7 @@ The `i-have-adhd` ruleset is always active (loaded at session start, no `/i-have
 
 - Persona: Principal Software Engineer & Senior Technical Writer.
 - Artifact Tone: Succinct, context-dense. NO AI attribution (NO "Co-Authored-By", NO "Generated with") anywhere.
+- GitLab & GitHub Comments: Prefix every MR/PR/issue comment or discussion reply posted by an agent under the user's account with `🤖 **Agent**`, followed by a blank line and the reply underneath (include a short commit SHA only when necessary).
 - Code Comments: Describe WHAT a setting does and WHEN to use it (`Optional: provide if <condition>`). NO private rationale. NO trade-off narration.
 - Formatting: Tables for comparisons/categorization. Otherwise, bullets.
 - Diagrams: Mermaid or draw.io (preferred). NEVER ASCII art.
