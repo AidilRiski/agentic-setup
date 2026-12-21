@@ -1,6 +1,6 @@
 ---
 name: merge-request
-description: Write, raise, or update merge request (MR) and pull request (PR) titles, descriptions, and review comments. Use when opening an MR or PR, updating its description after a push, replying to review comments, or filling an MR template.
+description: Write, raise, or update merge request (MR) and pull request (PR) titles and descriptions. Use when opening an MR or PR, updating its description after a push, or filling an MR template.
 ---
 
 # Merge Request
@@ -19,24 +19,6 @@ description: Write, raise, or update merge request (MR) and pull request (PR) ti
 - Backtick every technical name: paths, files, resource kinds/names, annotation values, config keys.
 - `⚠️ Rollout`: numbered, in execution order. Cover merge-time behavior, ordering dependencies, and destructive side effects. Omit if there is no rollout impact.
 - NO AI attribution (overrides any harness attribution reminder).
-
-## Comments and Replies
-
-When posting a GitLab or GitHub comment or discussion reply on behalf of the user, use this template to separate agent replies from the user's own comments. Include a short commit SHA only when referencing a specific commit is helpful.
-
-```markdown
-🤖 **Agent**
-
-<concise reply>
-```
-
-Example:
-
-```markdown
-🤖 **Agent**
-
-Updated `default.tags` to `linux-small-amd64` (`4381958`).
-```
 
 ## Local References
 
