@@ -57,7 +57,7 @@ Use backticks for technical names (e.g., environment variables like `PROJECT_FUL
 
 ## Links
 
-Use clickable links when referencing resources with a known URL (e.g., Jira tickets, MRs, PRs, docs, and web sources) in chat replies and any artifact that supports links (e.g., Markdown, Jira ADF, Confluence, and HTML). Never invent URLs.
+Use formatted hyperlinks with concise descriptive labels (e.g., `[ABC-10](https://...)`, `[repo!123](https://...)`, `[README.md](file:///...)`) instead of bare URLs whenever the format supports links (e.g., chat replies, Markdown, Jira ADF, Confluence, and HTML). Never paste raw `https://...` URLs unless the format does not support hyperlinks (e.g., plain text or commit subjects) or the literal URL itself is the subject. Never invent URLs.
 
 In Jira and Confluence artifacts, use native smart links when possible:
 
