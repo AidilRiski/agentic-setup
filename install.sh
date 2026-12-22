@@ -338,7 +338,8 @@ EOF
       say "  [dry-run] package and install ${ext_id}"
     else
       tmp="$(mktemp -d)"
-      if (cd -- "${ext_dir}" && pnpm dlx @vscode/vsce@3 package --no-dependencies \
+      if (cd -- "${ext_dir}" && pnpm dlx --allow-build='!@vscode/vsce-sign,!keytar' \
+        @vscode/vsce@3 package --no-dependencies \
         --skip-license --allow-missing-repository --out "${tmp}/ext.vsix") >"${tmp}/log" 2>&1 \
         && code --install-extension "${tmp}/ext.vsix" --force >>"${tmp}/log" 2>&1; then
         say "  installed ${ext_id}"
