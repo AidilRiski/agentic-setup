@@ -1,16 +1,18 @@
 #!/usr/bin/env sh
 
-# Sets the git identity of each repository from its remote host, using
-# local/identities.json.
+# Sets the git identity of each repository from its remote host and owner path,
+# using local/identities.json.
 # Usage: ./identity.sh install [--dry-run]
 #        ./identity.sh check [<dir>]
+# Options can come before or after the command.
 # install: applies local/identities.json to the global git config when it
 # differs, and prints ok otherwise. Safe to rerun. If the file is missing, asks
 # for each identity in a terminal and writes it first. Optional: provide
 # --dry-run to print the result without writing anything.
 # check: exits 1 if the identity or signing setup of the repository in <dir> does
-# not match its remote host. Optional: provide <dir> to check a repository other
-# than the current folder. Prints no identity details.
+# not match its remote, or if its remotes match more than one identity.
+# Optional: provide <dir> to check a repository other than the current folder.
+# Prints no identity details.
 
 set -eu
 
@@ -32,6 +34,10 @@ usage() {
 has() { command -v "${1}" >/dev/null 2>&1; }
 mismatch() {
   printf '%s\n' "Identity mismatch. Ask the user before you commit, tag, or push." >&2
+  exit 1
+}
+ambiguous() {
+  printf '%s\n' "Identity ambiguous: the remotes match more than one identity. Ask the user before you commit, tag, or push." >&2
   exit 1
 }
 
@@ -69,10 +75,14 @@ validate() {
       (.identities | to_entries[] | .key as $l | .value
         | (if ($l | test("^[A-Za-z0-9_-]+$") | not) then "\($l): use only letters, digits, -, and _ in a label" else empty end),
           (if (.hosts | type) != "array" or (.hosts | length) == 0 then "\($l): hosts must list at least one host" else empty end),
+          (.hosts[]? | select(test("^[^/*?\\[\\s]+(/[^/*?\\[\\s]+)*$") | not)
+            | "\($l): \(.) must be a host, or a host and owner path (e.g., github.com/acme), with no wildcards"),
+          (if .signingformat != null and (.signingformat | IN("ssh", "openpgp", "x509") | not) then "\($l): signingformat must be ssh, openpgp, or x509" else empty end),
+          (if .signingformat != null and .signingkey == null then "\($l): signingformat needs a signingkey" else empty end),
           (if (.name // "") == "" then "\($l): name is empty" else empty end),
           (if (.email // "") == "" then "\($l): email is empty" else empty end)),
       ([.identities[].hosts[]] | group_by(.) | map(select(length > 1) | .[0]) | .[]
-        | "host \(.) is in more than one identity"),
+        | "\(.) is in more than one identity"),
       (if .default != null and .identities[.default] == null then "default \(.default) is not an identity" else empty end)
     end' "${config}" 2>/dev/null) || die "${config} is not valid JSON."
   if [ -n "${problems}" ]; then die "${config}: ${problems}"; fi
@@ -85,25 +95,30 @@ init() {
   suggest_name=$(git config --global user.name || true)
   suggest_email=$(git config --global user.email || true)
   suggest_key=$(git config --global user.signingkey || true)
+  suggest_format=$(git config --global gpg.format || true)
   identities='{}'
   first=""
   while :; do
     label=$(ask_required "Label (e.g., personal, work)" "")
-    hosts=$(ask_required "Remote hosts, separated by spaces (e.g., github.com)" "")
+    hosts=$(ask_required "Hosts or host and owner paths, separated by spaces (e.g., github.com github.com/acme)" "")
     name=$(ask_required "user.name" "${suggest_name}")
     email=$(ask_required "user.email" "${suggest_email}")
-    key=$(ask "SSH signing key (a .pub path), or - for no signing" "${suggest_key:--}")
+    key=$(ask "Signing key (an SSH .pub path or a GPG key ID), or - for no signing" "${suggest_key:--}")
+    format=""
+    case "${key}" in - | "") ;; *) format=$(ask "Signing format: ssh, openpgp, or x509" "${suggest_format:-ssh}") ;; esac
     identities=$(printf '%s' "${identities}" | jq --arg l "${label}" --arg h "${hosts}" \
-      --arg n "${name}" --arg e "${email}" --arg k "${key}" '.[$l] = {
+      --arg n "${name}" --arg e "${email}" --arg k "${key}" --arg f "${format}" '.[$l] = {
         hosts: ($h | split(" ") | map(select(. != ""))),
         name: $n,
         email: $e,
-        signingkey: (if $k == "-" or $k == "" then null else $k end)
+        signingkey: (if $k == "-" or $k == "" then null else $k end),
+        signingformat: (if $f == "" then null else $f end)
       }')
     if [ -z "${first}" ]; then first="${label}"; fi
     suggest_name=""
     suggest_email=""
     suggest_key=""
+    suggest_format=""
     case $(ask "Add another identity? [y/N]" "") in y | Y | yes) ;; *) break ;; esac
   done
   default=null
@@ -123,20 +138,33 @@ init() {
   fi
 }
 
-# Prints the host of remote URL ${1}, or nothing for a local path.
-host_of() {
+# Prints remote URL ${1} as <host>/<path>, without the scheme, user, and port,
+# or nothing for a local path.
+remote_of() {
   case "${1}" in
     *://*)
       rest=${1#*://}
-      rest=${rest#*@}
-      say "${rest%%[:/]*}"
+      authority=${rest%%/*}
+      path=${rest#"${authority}"}
+      host=${authority#*@}
+      say "${host%%:*}${path}"
       ;;
     /* | .*) ;;
     *:*)
       rest=${1#*@}
-      say "${rest%%:*}"
+      say "${rest%%:*}/${rest#*:}"
       ;;
   esac
+}
+
+# Prints the label of the longest hosts entry that matches remote ${1}, as
+# printed by remote_of, or nothing when no entry matches.
+identity_of() {
+  jq -r --arg r "${1}" '
+    [.identities | to_entries[] | .key as $l | .value.hosts[] | . as $e
+      | select($r == $e or ($r | startswith($e + "/")))
+      | {label: $l, depth: ($e | split("/") | length)}]
+    | max_by(.depth) | .label // empty' "${config}"
 }
 
 # Writes the global git config and identity files for local/identities.json into
@@ -171,25 +199,40 @@ stage() {
     key=$(field "${label}" .signingkey)
     if [ -n "${key}" ]; then
       git config -f "${file}" user.signingkey "${key}"
-      git config -f "${file}" gpg.format ssh
+      git config -f "${file}" gpg.format "$(field "${label}" '.signingformat // "ssh"')"
       git config -f "${file}" commit.gpgsign true
       git config -f "${file}" tag.gpgsign true
     else
       git config -f "${file}" commit.gpgsign false
       git config -f "${file}" tag.gpgsign false
     fi
-    for host in $(field "${label}" '.hosts[]'); do
-      for pattern in "https://${host}/**" "https://*@${host}/**" "*@${host}:*" "*@${host}:*/**" \
-        "ssh://*@${host}/**" "ssh://*@${host}:*/**"; do
+  done
+
+  # Writes host-wide entries before owner paths, so the most specific entry is
+  # included last and wins.
+  jq -r '[.identities | to_entries[] | .key as $l | .value.hosts[] | {label: $l, entry: .}]
+    | sort_by(.entry | split("/") | length) | .[] | "\(.label) \(.entry)"' "${config}" |
+    while read -r label entry; do
+      host=${entry%%/*}
+      path=${entry#"${host}"}
+      if [ -z "${path}" ]; then
+        set -- "*@${host}:*" "*@${host}:*/**"
+      else
+        set -- "*@${host}:${path#/}/**"
+      fi
+      for scheme in "https://${host}" "https://*@${host}" "https://${host}:*" "https://*@${host}:*" \
+        "ssh://*@${host}" "ssh://*@${host}:*"; do
+        set -- "${@}" "${scheme}${path}/**"
+      done
+      for pattern do
         git config -f "${staged_config}" --add "includeIf.hasconfig:remote.*.url:${pattern}.path" \
           "${identities_dir}/${label}.gitconfig"
       done
     done
-  done
 }
 
-# Applies local/identities.json when it differs from the live git config.
-# Optional: provide --dry-run as ${1} to print the result without writing.
+# Applies local/identities.json when it differs from the live git config, or
+# only prints the update when dry_run is true.
 apply() {
   validate
   tmp=$(mktemp -d)
@@ -200,7 +243,7 @@ apply() {
     say "  ok ${identities_dir}"
     return
   fi
-  if [ "${1:-}" = "--dry-run" ]; then
+  if "${dry_run}"; then
     rm -rf -- "${tmp}"
     say "  [dry-run] update ${global_config} and ${identities_dir}"
     return
@@ -229,11 +272,11 @@ check() {
   git -C "${dir}" rev-parse --git-dir >/dev/null 2>&1 || die "Not a git repository: ${dir}"
   label=""
   for url in $(git -C "${dir}" remote -v | awk '{ print $2 }' | sort -u); do
-    host=$(host_of "${url}")
-    if [ -z "${host}" ]; then continue; fi
-    match=$(jq -r --arg h "${host}" '.identities | to_entries[] | select(.value.hosts | index($h)) | .key' "${config}")
+    remote=$(remote_of "${url}")
+    if [ -z "${remote}" ]; then continue; fi
+    match=$(identity_of "${remote}")
     if [ -z "${match}" ]; then continue; fi
-    if [ -n "${label}" ] && [ "${label}" != "${match}" ]; then mismatch; fi
+    if [ -n "${label}" ] && [ "${label}" != "${match}" ]; then ambiguous; fi
     label="${match}"
   done
   if [ -z "${label}" ]; then label=$(jq -r '.default // empty' "${config}"); fi
@@ -245,15 +288,39 @@ check() {
   signing=$(git -C "${dir}" config --type=bool commit.gpgsign || echo false)
   if [ -n "${key}" ]; then
     if [ "${signing}" != true ] || [ "$(git -C "${dir}" config user.signingkey || true)" != "${key}" ]; then mismatch; fi
+    if [ "$(git -C "${dir}" config gpg.format || echo openpgp)" != "$(field "${label}" '.signingformat // "ssh"')" ]; then mismatch; fi
   elif [ "${signing}" = true ]; then
     mismatch
   fi
   say "Identity ok."
 }
 
-case "${1:-}" in
-  install | check) ;;
-  -h | --help | help)
+action=""
+dir=""
+dry_run=false
+for arg do
+  case "${arg}" in
+    --dry-run) dry_run=true ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*) die "Unknown option: ${arg}" ;;
+    *)
+      if [ -z "${action}" ]; then
+        action="${arg}"
+      elif [ -z "${dir}" ]; then
+        dir="${arg}"
+      else
+        die "Too many arguments: ${arg}"
+      fi
+      ;;
+  esac
+done
+case "${action}" in
+  install) if [ -n "${dir}" ]; then die "install takes no <dir>: ${dir}"; fi ;;
+  check) if "${dry_run}"; then die "check has no --dry-run."; fi ;;
+  help)
     usage
     exit 0
     ;;
@@ -265,22 +332,15 @@ esac
 has jq || die "Missing jq, which reads local/identities.json. Run: ${root}/deps.sh install jq"
 has git || die "Missing git. Run: ${root}/deps.sh install git"
 
-case "${1}" in
+case "${action}" in
   install)
-    case "${2:-}" in
-      "" | --dry-run) ;;
-      *) die "Unknown option: ${2}" ;;
-    esac
-    if [ ! -f "${config}" ] && [ "${2:-}" = "--dry-run" ]; then
+    if [ ! -f "${config}" ] && "${dry_run}"; then
       say "  [dry-run] ask for each identity in a terminal, then write ${config}"
       say "  [dry-run] apply ${config} to ${global_config} and ${identities_dir}"
       exit 0
     fi
     if [ ! -f "${config}" ]; then init; fi
-    apply "${2:-}"
+    apply
     ;;
-  check)
-    shift
-    check "${@}"
-    ;;
+  check) check "${dir}" ;;
 esac

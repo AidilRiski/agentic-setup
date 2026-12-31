@@ -46,7 +46,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 
 ## Git Identities
 
-`identity.sh` gives each repository the git identity and signing setup for its remote host. Your identities live in `local/identities.json`, which git never tracks.
+`identity.sh` gives each repository the git identity and signing setup for its remote host, or for an owner path on that host (e.g., one GitHub organization). Your identities live in `local/identities.json`, which git never tracks. Options can come before or after the command.
 
 ### Set up
 
@@ -69,10 +69,11 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
       "signingkey": null
     },
     "work": {
-      "hosts": ["git.example.com"],
+      "hosts": ["git.example.com", "github.com/<organization>"],
       "name": "<name>",
       "email": "<email>",
-      "signingkey": "~/.ssh/<key>.pub"
+      "signingkey": "~/.ssh/<key>.pub",
+      "signingformat": "ssh"
     }
   }
 }
@@ -81,20 +82,21 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
 | Key | Meaning |
 |-----|---------|
 | `default` | `null` makes git refuse to commit in a repository whose host matches no identity (`user.useConfigOnly`). A label uses that identity instead |
-| `hosts` | Hosts exactly as they appear in remote URLs, including SSH config aliases. Each host belongs to one identity |
-| `signingkey` | An SSH public key path signs commits and tags. `null` turns signing off |
+| `hosts` | Hosts exactly as they appear in remote URLs, including SSH config aliases. Add an owner or group path (`github.com/acme`) to match only the repositories under it. The longest matching entry wins, and each entry belongs to one identity. Matching is case-sensitive |
+| `signingkey` | The key that signs commits and tags: an SSH public key path, a GPG key ID, or an X.509 key ID. `null` turns signing off |
+| `signingformat` | Optional: provide `openpgp` or `x509` if `signingkey` is not an SSH key. Defaults to `ssh` |
 
 ### What `install` changes
 
 - Builds the result in a temporary folder, and writes only when it differs from the live files. Otherwise it prints `ok`.
 - Backs up `~/.gitconfig` once, to `~/.gitconfig.identity-backup`. A symlinked `~/.gitconfig` stays a symlink.
 - Removes the global `user.name`, `user.email`, `user.signingkey`, `user.useConfigOnly`, `gpg.format`, `commit.gpgsign`, and `tag.gpgsign`. Each identity sets them instead.
-- Writes `~/.config/git/identities/<label>.gitconfig`, and adds an `includeIf` for each host's HTTPS, SSH, and `user@host:path` remotes.
+- Writes `~/.config/git/identities/<label>.gitconfig`, and adds an `includeIf` for each `hosts` entry's HTTPS, SSH, and `user@host:path` remotes. Host-wide entries come first, so owner paths override them.
 - Keeps every other key in `~/.gitconfig` (e.g., `credential`, `url`, `http`).
 
 ### `check`
 
-`identity.sh check [<dir>]` compares the repository's `user.name`, `user.email`, and signing setup with the identity for its remote host. It prints `Identity ok.`, or `Identity mismatch.` and exits `1`, and never prints identity details. Agents run it before every commit, tag, or push. It also fails for a repository with remotes on hosts of two identities, and for a repository-level override.
+`identity.sh check [<dir>]` compares the repository's `user.name`, `user.email`, and signing setup with the identity for its remote host. It prints `Identity ok.`, or `Identity mismatch.` and exits `1`, and never prints identity details. Agents run it before every commit, tag, or push. It also fails for a repository-level override. A repository whose remotes match two identities fails with `Identity ambiguous.`
 
 ## Layout
 
