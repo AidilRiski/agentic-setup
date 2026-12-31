@@ -54,7 +54,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 2. Check the JSON it shows, then answer `y`. It writes `local/identities.json` (mode `600`) and applies it.
 3. In any repository, run `~/.agents/identity.sh check`. Expect `Identity ok.`
 
-To change an identity later, edit `local/identities.json`, then run `identity.sh install` or `install.sh` again.
+To change an identity later, edit `local/identities.json`, then run `identity.sh install` or `install.sh` again. `identity.sh install --dry-run` prints `ok` when the live config already matches, or what it would update.
 
 ### `local/identities.json`
 
@@ -86,7 +86,8 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
 
 ### What `install` changes
 
-- Backs up `~/.gitconfig` once, to `~/.gitconfig.identity-backup`.
+- Builds the result in a temporary folder, and writes only when it differs from the live files. Otherwise it prints `ok`.
+- Backs up `~/.gitconfig` once, to `~/.gitconfig.identity-backup`. A symlinked `~/.gitconfig` stays a symlink.
 - Removes the global `user.name`, `user.email`, `user.signingkey`, `user.useConfigOnly`, `gpg.format`, `commit.gpgsign`, and `tag.gpgsign`. Each identity sets them instead.
 - Writes `~/.config/git/identities/<label>.gitconfig`, and adds an `includeIf` for each host's HTTPS, SSH, and `user@host:path` remotes.
 - Keeps every other key in `~/.gitconfig` (e.g., `credential`, `url`, `http`).

@@ -2,10 +2,12 @@
 
 # Sets the git identity of each repository from its remote host, using
 # local/identities.json.
-# Usage: ./identity.sh install
+# Usage: ./identity.sh install [--dry-run]
 #        ./identity.sh check [<dir>]
-# install: applies local/identities.json to the global git config. Safe to rerun.
-# If the file is missing, asks for each identity in a terminal and writes it first.
+# install: applies local/identities.json to the global git config when it
+# differs, and prints ok otherwise. Safe to rerun. If the file is missing, asks
+# for each identity in a terminal and writes it first. Optional: provide
+# --dry-run to print the result without writing anything.
 # check: exits 1 if the identity or signing setup of the repository in <dir> does
 # not match its remote host. Optional: provide <dir> to check a repository other
 # than the current folder. Prints no identity details.
@@ -15,7 +17,8 @@ set -eu
 root=$(cd -- "$(dirname -- "${0}")" && pwd -P)
 config="${root}/local/identities.json"
 identities_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/git/identities"
-backup="${HOME}/.gitconfig.identity-backup"
+global_config="${GIT_CONFIG_GLOBAL:-${HOME}/.gitconfig}"
+backup="${global_config}.identity-backup"
 
 say() { printf '%s\n' "${*}"; }
 die() {
@@ -23,7 +26,7 @@ die() {
   exit 2
 }
 usage() {
-  say "Usage: identity.sh install"
+  say "Usage: identity.sh install [--dry-run]"
   say "       identity.sh check [<dir>]"
 }
 has() { command -v "${1}" >/dev/null 2>&1; }
@@ -136,33 +139,32 @@ host_of() {
   esac
 }
 
-apply() {
-  validate
-  if [ ! -e "${backup}" ] && [ -f "${HOME}/.gitconfig" ]; then
-    cp -- "${HOME}/.gitconfig" "${backup}"
-    say "  backed up ~/.gitconfig -> ${backup}"
-  fi
+# Writes the global git config and identity files for local/identities.json into
+# folder ${1}. Include paths point to the live identities folder.
+stage() {
+  staged_config="${1}/gitconfig"
+  staged_dir="${1}/identities"
+  if [ -f "${global_config}" ]; then cp -- "${global_config}" "${staged_config}"; else : >"${staged_config}"; fi
+  mkdir -p -- "${staged_dir}"
 
   # Removes the includes and keys from an earlier run, then writes them again.
-  git config --global --get-regexp '^include(if\..*)?\.path$' 2>/dev/null | while read -r key value; do
+  git config -f "${staged_config}" --get-regexp '^include(if\..*)?\.path$' 2>/dev/null | while read -r key value; do
     case "${value}" in
-      "${identities_dir}"/*) git config --global --unset-all --fixed-value "${key}" "${value}" ;;
+      "${identities_dir}"/*) git config -f "${staged_config}" --unset-all --fixed-value "${key}" "${value}" ;;
     esac
   done
   for key in user.name user.email user.signingkey user.useConfigOnly gpg.format commit.gpgsign tag.gpgsign; do
-    git config --global --unset-all "${key}" || true
+    git config -f "${staged_config}" --unset-all "${key}" || true
   done
-  mkdir -p -- "${identities_dir}"
-  rm -f -- "${identities_dir}"/*.gitconfig
 
   default=$(jq -r '.default // empty' "${config}")
   if [ -n "${default}" ]; then
-    git config --global --add include.path "${identities_dir}/${default}.gitconfig"
+    git config -f "${staged_config}" --add include.path "${identities_dir}/${default}.gitconfig"
   else
-    git config --global user.useConfigOnly true
+    git config -f "${staged_config}" user.useConfigOnly true
   fi
   for label in $(labels); do
-    file="${identities_dir}/${label}.gitconfig"
+    file="${staged_dir}/${label}.gitconfig"
     printf '%s\n' "# Written by identity.sh from local/identities.json. Edit that file, then run identity.sh install." >"${file}"
     git config -f "${file}" user.name "$(field "${label}" .name)"
     git config -f "${file}" user.email "$(field "${label}" .email)"
@@ -179,11 +181,41 @@ apply() {
     for host in $(field "${label}" '.hosts[]'); do
       for pattern in "https://${host}/**" "https://*@${host}/**" "*@${host}:*" "*@${host}:*/**" \
         "ssh://*@${host}/**" "ssh://*@${host}:*/**"; do
-        git config --global --add "includeIf.hasconfig:remote.*.url:${pattern}.path" "${file}"
+        git config -f "${staged_config}" --add "includeIf.hasconfig:remote.*.url:${pattern}.path" \
+          "${identities_dir}/${label}.gitconfig"
       done
     done
-    say "  ok ${label}"
   done
+}
+
+# Applies local/identities.json when it differs from the live git config.
+# Optional: provide --dry-run as ${1} to print the result without writing.
+apply() {
+  validate
+  tmp=$(mktemp -d)
+  stage "${tmp}"
+  if cmp -s "${tmp}/gitconfig" "${global_config}" && diff -r "${tmp}/identities" "${identities_dir}" >/dev/null 2>&1; then
+    rm -rf -- "${tmp}"
+    say "  ok ${global_config}"
+    say "  ok ${identities_dir}"
+    return
+  fi
+  if [ "${1:-}" = "--dry-run" ]; then
+    rm -rf -- "${tmp}"
+    say "  [dry-run] update ${global_config} and ${identities_dir}"
+    return
+  fi
+  if [ ! -e "${backup}" ] && [ -f "${global_config}" ]; then
+    cp -- "${global_config}" "${backup}"
+    say "  backed up ${global_config} -> ${backup}"
+  fi
+  # Writes through cat so a symlinked config keeps its link and permissions.
+  cat -- "${tmp}/gitconfig" >"${global_config}"
+  rm -rf -- "${identities_dir}"
+  mkdir -p -- "$(dirname -- "${identities_dir}")"
+  cp -R -- "${tmp}/identities" "${identities_dir}"
+  rm -rf -- "${tmp}"
+  say "  updated ${global_config} and ${identities_dir}"
   if [ -n "${default}" ]; then
     say "  repositories with no matching host use ${default}"
   else
@@ -235,8 +267,13 @@ has git || die "Missing git. Run: ${root}/deps.sh install git"
 
 case "${1}" in
   install)
+    case "${2:-}" in
+      "") ;;
+      --dry-run) validate ;;
+      *) die "Unknown option: ${2}" ;;
+    esac
     if [ ! -f "${config}" ]; then init; fi
-    apply
+    apply "${2:-}"
     ;;
   check)
     shift

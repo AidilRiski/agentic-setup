@@ -355,7 +355,7 @@ fi
 
 say "Git identities (local/identities.json)"
 if [ -f "${root}/local/identities.json" ] && "${dry_run}"; then
-  say "  [dry-run] ${root}/identity.sh install"
+  "${root}/identity.sh" install --dry-run || say "  failed. Fix local/identities.json, then run identity.sh install"
 elif [ -f "${root}/local/identities.json" ]; then
   "${root}/identity.sh" install || say "  failed. Fix local/identities.json, then run identity.sh install"
 else
