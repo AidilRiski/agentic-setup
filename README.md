@@ -96,7 +96,7 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
 
 ### `check`
 
-`identity.sh check [<dir>]` compares the repository's `user.name`, `user.email`, and signing setup with the identity for its remote host. It prints `Identity ok.`, or `Identity mismatch.` and exits `1`, and never prints identity details. Agents run it before every commit, tag, or push. It also fails for a repository-level override. A repository whose remotes match two identities fails with `Identity ambiguous.`
+`identity.sh check [<dir>]` compares the repository's `user.name`, `user.email`, and signing setup with the identity for its remote host. It prints `Identity ok.`, or `Identity mismatch.` and exits `1`, and never prints identity details. Agents run it before every commit, tag, or push. It reads each remote's `url` and `pushurl` as stored, before `url.<base>.insteadOf` rewrites them, which are the values `includeIf` matches. It also fails for a repository-level override, and with `default: null`, for any remote that matches no identity. A repository whose remotes match two identities fails with `Identity ambiguous.`
 
 ## Layout
 

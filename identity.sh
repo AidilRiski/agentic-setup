@@ -10,7 +10,8 @@
 # for each identity in a terminal and writes it first. Optional: provide
 # --dry-run to print the result without writing anything.
 # check: exits 1 if the identity or signing setup of the repository in <dir> does
-# not match its remote, or if its remotes match more than one identity.
+# not match its remote, if its remotes match more than one identity, or, when
+# default is null, if a remote matches no identity.
 # Optional: provide <dir> to check a repository other than the current folder.
 # Prints no identity details.
 
@@ -271,10 +272,14 @@ check() {
   validate
   git -C "${dir}" rev-parse --git-dir >/dev/null 2>&1 || die "Not a git repository: ${dir}"
   label=""
-  for url in $(git -C "${dir}" remote -v | awk '{ print $2 }' | sort -u); do
+  strict=$(jq -r 'if .default == null then "true" else "false" end' "${config}")
+  # Reads the URLs as stored, before url.<base>.insteadOf rewrites them, which
+  # are the values that includeIf matches.
+  for url in $(git -C "${dir}" config --get-regexp '^remote\..*\.(url|pushurl)$' | awk '{ print $2 }' | sort -u); do
     remote=$(remote_of "${url}")
     if [ -z "${remote}" ]; then continue; fi
     match=$(identity_of "${remote}")
+    if [ -z "${match}" ] && "${strict}"; then mismatch; fi
     if [ -z "${match}" ]; then continue; fi
     if [ -n "${label}" ] && [ "${label}" != "${match}" ]; then ambiguous; fi
     label="${match}"
