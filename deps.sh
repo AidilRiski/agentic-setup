@@ -3,6 +3,7 @@
 # Checks and installs the tools listed in deps.json.
 # Usage: ./deps.sh check [<name>...]
 #        ./deps.sh install [--dry-run] [--system] <name>...
+# Options can come before, between, or after the command and names.
 # Each <name> is a tool or a group from deps.json.
 # check: exits 1 if a tool is missing. Optional: provide <name> values to check
 # only those entries.
@@ -366,10 +367,39 @@ install() {
   say "Installed:${wanted}"
 }
 
-action="${1:-}"
+action=""
+names=""
+dry_run=false
+prefer_system=false
+for arg do
+  case "${arg}" in
+    --dry-run) dry_run=true ;;
+    --system) prefer_system=true ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*) die "Unknown option: ${arg}" ;;
+    *)
+      if [ -z "${action}" ]; then
+        action="${arg}"
+      else
+        names="${names} ${arg}"
+      fi
+      ;;
+  esac
+done
 case "${action}" in
-  check | install) shift ;;
-  -h | --help | help)
+  check)
+    if "${dry_run}" || "${prefer_system}"; then die "--dry-run and --system are only for install."; fi
+    ;;
+  install)
+    if [ -z "${names}" ]; then
+      usage >&2
+      exit 2
+    fi
+    ;;
+  help)
     usage
     exit 0
     ;;
@@ -378,26 +408,9 @@ case "${action}" in
     exit 2
     ;;
 esac
-
-dry_run=false
-prefer_system=false
-if [ "${action}" = install ]; then
-  while [ "${#}" -gt 0 ]; do
-    case "${1}" in
-      --dry-run) dry_run=true ;;
-      --system) prefer_system=true ;;
-      *) break ;;
-    esac
-    shift
-  done
-fi
-for arg do
-  case "${arg}" in -*) die "Unknown option: ${arg}" ;; esac
-done
-if [ "${action}" = install ] && [ "${#}" -eq 0 ]; then
-  usage >&2
-  exit 2
-fi
+# Tool and group names contain no spaces, and set -f stops glob expansion.
+# shellcheck disable=SC2086
+set -- ${names}
 
 manager=$(detect_manager)
 

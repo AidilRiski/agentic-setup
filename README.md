@@ -38,7 +38,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | `exams` | `exam-cheat-sheet` |
 | `git-hosting` | GitHub and GitLab from the command line |
 
-- `install` prints the commands and asks before running them.
+- `install` prints the commands and asks before running them. Options can come before or after the tool and group names.
 - It installs each tool with the first installer that has a package for it: `mise`, `pnpm`, the tool's install `script`, then `pacman`, `apt`, `dnf`, or `brew`. Tools with no package are listed with a download link.
 - Only the system package manager needs `sudo`. Today that is `notifier` on Linux.
 - `--system` tries the system package manager first, and falls back to the order above for tools it does not have. Use it on a machine with `sudo`.
