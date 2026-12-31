@@ -1,6 +1,6 @@
 {
   "groups": {
-    "core": ["git", "jq"],
+    "core": ["git", "jq", "mise"],
     "claude-code": ["jq", "bc", "notifier"],
     "vscode": ["node", "pnpm"],
     "diagrams": ["drawio", "graphviz", "mmdc", "chromium", "python3"],
@@ -8,19 +8,25 @@
     "git-hosting": ["gh", "glab"]
   },
   "tools": {
+    "mise": {
+      "bin": ["mise"],
+      "script": "curl -fsSL https://mise.run | sh",
+      "packages": { "pacman": "mise", "brew": "mise" },
+      "url": "https://mise.jdx.dev/installing-mise.html"
+    },
     "git": {
       "bin": ["git"],
-      "packages": { "pacman": "git", "brew": "git", "apt": "git", "dnf": "git" },
+      "packages": { "mise": "conda:git", "pacman": "git", "brew": "git", "apt": "git", "dnf": "git" },
       "url": "https://git-scm.com/downloads"
     },
     "jq": {
       "bin": ["jq"],
-      "packages": { "pacman": "jq", "brew": "jq", "apt": "jq", "dnf": "jq" },
+      "packages": { "mise": "jq", "pacman": "jq", "brew": "jq", "apt": "jq", "dnf": "jq" },
       "url": "https://jqlang.org/download/"
     },
     "bc": {
       "bin": ["bc"],
-      "packages": { "pacman": "bc", "brew": "bc", "apt": "bc", "dnf": "bc" },
+      "packages": { "mise": "conda:bc", "pacman": "bc", "brew": "bc", "apt": "bc", "dnf": "bc" },
       "url": "https://www.gnu.org/software/bc/"
     },
     "notifier": {
@@ -30,52 +36,55 @@
     },
     "node": {
       "bin": ["node"],
-      "packages": { "pacman": "nodejs", "brew": "node", "apt": "nodejs", "dnf": "nodejs" },
+      "packages": { "mise": "node", "pacman": "nodejs", "brew": "node", "apt": "nodejs", "dnf": "nodejs" },
       "url": "https://nodejs.org/en/download"
     },
     "pnpm": {
       "bin": ["pnpm"],
-      "packages": { "pacman": "pnpm", "brew": "pnpm", "dnf": "pnpm" },
+      "packages": { "mise": "pnpm", "pacman": "pnpm", "brew": "pnpm", "dnf": "pnpm" },
       "url": "https://pnpm.io/installation"
     },
     "drawio": {
       "bin": ["drawio", "/Applications/draw.io.app/Contents/MacOS/draw.io"],
-      "packages": { "pacman": "drawio-desktop", "brew": "drawio" },
+      "packages": { "mise": { "linux": "github:jgraph/drawio-desktop[asset_pattern=drawio-x86_64-*.AppImage,bin=drawio]" }, "pacman": "drawio-desktop", "brew": "drawio" },
       "url": "https://github.com/jgraph/drawio-desktop/releases"
     },
     "graphviz": {
       "bin": ["dot"],
-      "packages": { "pacman": "graphviz", "brew": "graphviz", "apt": "graphviz", "dnf": "graphviz" },
+      "packages": { "mise": "conda:graphviz", "pacman": "graphviz", "brew": "graphviz", "apt": "graphviz", "dnf": "graphviz" },
       "url": "https://graphviz.org/download/"
     },
     "mmdc": {
       "bin": ["mmdc"],
-      "packages": { "pacman": "mermaid-cli", "brew": "mermaid-cli", "pnpm": "@mermaid-js/mermaid-cli" },
+      "requires": ["node"],
+      "packages": { "mise": "npm:@mermaid-js/mermaid-cli", "pacman": "mermaid-cli", "brew": "mermaid-cli", "pnpm": "@mermaid-js/mermaid-cli" },
       "url": "https://github.com/mermaid-js/mermaid-cli"
     },
     "chromium": {
       "bin": ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"],
+      "script": "mkdir -p ~/.local/bin && ln -sf \"$(pnpm dlx @puppeteer/browsers install chrome-headless-shell@stable --path ~/.local/share/chrome-headless-shell | grep '^chrome-headless-shell@' | tail -n 1 | cut -d ' ' -f 2-)\" ~/.local/bin/chromium",
+      "requires": ["node", "pnpm"],
       "packages": { "pacman": "chromium", "brew": "google-chrome", "apt": "chromium", "dnf": "chromium" },
       "url": "https://www.google.com/chrome/"
     },
     "poppler": {
       "bin": ["pdfinfo"],
-      "packages": { "pacman": "poppler", "brew": "poppler", "apt": "poppler-utils", "dnf": "poppler-utils" },
+      "packages": { "mise": "conda:poppler", "pacman": "poppler", "brew": "poppler", "apt": "poppler-utils", "dnf": "poppler-utils" },
       "url": "https://poppler.freedesktop.org/"
     },
     "python3": {
       "bin": ["python3"],
-      "packages": { "pacman": "python", "brew": "python", "apt": "python3", "dnf": "python3" },
+      "packages": { "mise": "python", "pacman": "python", "brew": "python", "apt": "python3", "dnf": "python3" },
       "url": "https://www.python.org/downloads/"
     },
     "gh": {
       "bin": ["gh"],
-      "packages": { "pacman": "github-cli", "brew": "gh", "apt": "gh", "dnf": "gh" },
+      "packages": { "mise": "gh", "pacman": "github-cli", "brew": "gh", "apt": "gh", "dnf": "gh" },
       "url": "https://cli.github.com/"
     },
     "glab": {
       "bin": ["glab"],
-      "packages": { "pacman": "glab", "brew": "glab", "apt": "glab", "dnf": "glab" },
+      "packages": { "mise": "glab", "pacman": "glab", "brew": "glab", "apt": "glab", "dnf": "glab" },
       "url": "https://gitlab.com/gitlab-org/cli"
     }
   }
