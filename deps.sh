@@ -10,23 +10,28 @@
 # --dry-run to print the commands only. Optional: provide --system to prefer the
 # system package manager on a machine with sudo.
 # Installs each tool with the first of these that has a package for it: mise,
-# pnpm, @puppeteer/browsers, the tool's install script, then pacman, apt, dnf,
-# or brew. --system moves the system package manager to the front. Only the
-# system package manager needs sudo. Tools with no package are listed with a
-# download link.
+# pnpm, the tool's install script, then pacman, apt, dnf, or brew. --system
+# moves the system package manager to the front. Only the system package
+# manager needs sudo. Tools with no package are listed with a download link.
+# A tool's requires list names the tools its non-system installers need.
 
 set -euf
 
 root=$(cd -- "$(dirname -- "${0}")" && pwd -P)
 manifest="${root}/deps.json"
 
-# Finds tools that mise, its install script, and @puppeteer/browsers add before
-# the shell activates them.
-user_path="${PATH}"
+# Installs jq with these before deps.json can be read. validate fails when they
+# differ from the jq and mise entries in deps.json.
+bootstrap_mise_script="curl -fsSL https://mise.run | sh"
+bootstrap_jq_package="jq"
+
+# PATH of the calling shell. deps.sh then adds ~/.local/bin and the mise shims to
+# its own PATH, so it finds tools that install scripts and mise add before the
+# shell activates them.
+shell_path="${PATH}"
 user_bin="${HOME}/.local/bin"
 mise_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/mise}/shims"
 PATH="${PATH}:${user_bin}:${mise_shims}"
-browsers_dir="${HOME}/.local/share/chrome-for-testing"
 # Runs from HOME so mise and its shims read no project config.
 cd "${HOME}"
 
@@ -124,7 +129,12 @@ validate() {
     . as $d
     | (.groups | keys[] | select($d.tools[.]) | "\(.) is both a tool and a group"),
       (.groups | to_entries[] | .key as $g | .value[]
-        | select($d.tools[.] | not) | "group \($g) lists unknown tool \(.)")' "${manifest}")
+        | select($d.tools[.] | not) | "group \($g) lists unknown tool \(.)"),
+      (.tools | to_entries[] | .key as $t | .value.requires[]?
+        | select($d.tools[.] | not) | "\($t) requires unknown tool \(.)"),
+      (if .tools.mise.script != $script then "tools.mise.script differs from bootstrap_mise_script in deps.sh" else empty end),
+      (if [.tools.jq.packages[]] | any(. != $jq) then "tools.jq.packages differ from bootstrap_jq_package in deps.sh" else empty end)
+    ' --arg script "${bootstrap_mise_script}" --arg jq "${bootstrap_jq_package}" "${manifest}")
   if [ -n "${problems}" ]; then die "deps.json: ${problems}"; fi
 }
 
@@ -181,23 +191,39 @@ plan() {
   package=$(tool_os_field "${1}" ".packages.mise")
   if [ -n "${package}" ]; then
     mise_packages="${mise_packages} ${package}"
+    mise_tools="${mise_tools} ${1}"
+    pending="${pending} mise $(tool_field "${1}" ".requires[]?")"
     return
   fi
   package=$(tool_field "${1}" ".packages.pnpm")
   if [ -n "${package}" ]; then
     pnpm_packages="${pnpm_packages} ${package}"
-    return
-  fi
-  if [ -n "$(tool_field "${1}" ".packages.puppeteer")" ]; then
-    browsers="${browsers} ${1}"
+    pending="${pending} node pnpm $(tool_field "${1}" ".requires[]?")"
     return
   fi
   if [ -n "$(tool_field "${1}" ".script")" ]; then
-    scripts="${scripts} ${1}"
+    requires=$(tool_field "${1}" ".requires[]?")
+    if [ -n "${requires}" ]; then
+      late_scripts="${late_scripts} ${1}"
+      pending="${pending} ${requires}"
+    else
+      scripts="${scripts} ${1}"
+    fi
     return
   fi
   if ! "${prefer_system}" && plan_system "${1}"; then return; fi
   manual="${manual} ${1}"
+}
+
+# Succeeds if a tool that tool ${1} requires cannot be installed in this run.
+blocked() {
+  for required in $(tool_field "${1}" ".requires[]?"); do
+    case " ${manual} " in *" ${required} "*) return 0 ;; esac
+    if ! "${mise_ready}"; then
+      case " ${mise_tools} " in *" ${required} "*) return 0 ;; esac
+    fi
+  done
+  return 1
 }
 
 # Plans each tool named by the arguments that is missing and not yet wanted.
@@ -215,36 +241,27 @@ need() {
 # shellcheck disable=SC2086
 mise_command() { say "MISE_EXPERIMENTAL=1 mise use -g$(quote ${mise_packages})"; }
 pnpm_command() { say "pnpm add -g${pnpm_packages}"; }
-browser_commands() {
-  for tool in ${browsers}; do
-    say "pnpm dlx @puppeteer/browsers install $(tool_field "${tool}" ".packages.puppeteer") --path ${browsers_dir}"
-    say "ln -sf <browser binary> ${user_bin}/$(tool_field "${tool}" ".bin[0]")"
-  done
-}
 
-# Downloads the browser of tool ${1} and links it as the first command in its bin list.
-install_browser() {
-  browser=$(tool_field "${1}" ".packages.puppeteer")
-  output=$(pnpm dlx @puppeteer/browsers install "${browser}" --path "${browsers_dir}")
-  say "${output}"
-  binary=$(say "${output}" | grep "^${browser%%@*}@" | tail -n 1 | cut -d ' ' -f 2-)
-  if [ -z "${binary}" ]; then
-    say "No ${browser} binary in the @puppeteer/browsers output."
-    return 1
-  fi
-  mkdir -p "${user_bin}"
-  ln -sf "${binary}" "${user_bin}/$(tool_field "${1}" ".bin[0]")"
+# Runs the install script of each tool named by the arguments, and fails if one
+# does not install its tool.
+run_scripts() {
+  for tool do
+    sh -ec "$(tool_field "${tool}" ".script")"
+    installed "${tool}" || die "The ${tool} install script did not install ${tool}."
+  done
 }
 
 install() {
   tools=$(resolve "${@}")
   wanted=""
   scripts=""
+  late_scripts=""
   mise_packages=""
+  mise_tools=""
   pnpm_packages=""
-  browsers=""
   system_packages=""
   manual=""
+  pending=""
   for tool in ${tools}; do
     if installed "${tool}"; then
       say "ok ${tool}"
@@ -258,11 +275,15 @@ install() {
     return
   fi
 
-  # pnpm packages and browsers need pnpm and node, mise npm packages need node,
-  # and mise packages need mise, so add them when they are missing.
-  if [ -n "${pnpm_packages}${browsers}" ]; then need node pnpm; fi
-  case " ${mise_packages}" in *" npm:"*) need node ;; esac
-  if [ -n "${mise_packages}" ]; then need mise; fi
+  # Plans the tools that the planned installers and requires lists need, until
+  # no new tool is added.
+  while [ -n "${pending}" ]; do
+    # Tool names contain no spaces.
+    # shellcheck disable=SC2086
+    set -- ${pending}
+    pending=""
+    need "${@}"
+  done
   mise_ready=true
   case " ${manual} " in *" mise "*) mise_ready=false ;; esac
   pnpm_ready=true
@@ -281,25 +302,33 @@ install() {
 "
     mise_packages=""
   fi
-  if [ -n "${pnpm_packages}${browsers}" ] && ! "${pnpm_ready}"; then
-    if [ -n "${pnpm_packages}" ]; then later="${later}$(pnpm_command)
-"; fi
-    later="${later}$(browser_commands)"
+  if [ -n "${pnpm_packages}" ] && ! "${pnpm_ready}"; then
+    later="${later}$(pnpm_command)
+"
     pnpm_packages=""
-    browsers=""
   fi
+  ready_scripts=""
+  for tool in ${late_scripts}; do
+    if blocked "${tool}"; then
+      later="${later}$(tool_field "${tool}" ".script")
+"
+    else
+      ready_scripts="${ready_scripts} ${tool}"
+    fi
+  done
+  late_scripts="${ready_scripts}"
   if [ -n "${later}" ]; then
     say "Then run:"
     say "${later}" | sed '/^$/d; s/^/  /'
   fi
-  if [ -z "${scripts}${mise_packages}${pnpm_packages}${browsers}${system_packages}" ]; then return 1; fi
+  if [ -z "${scripts}${mise_packages}${pnpm_packages}${late_scripts}${system_packages}" ]; then return 1; fi
 
   say "Commands:"
   if [ -n "${system_packages}" ]; then say "  $(manager_command)${system_packages}"; fi
   for tool in ${scripts}; do say "  $(tool_field "${tool}" ".script")"; done
   if [ -n "${mise_packages}" ]; then say "  $(mise_command)"; fi
   if [ -n "${pnpm_packages}" ]; then say "  $(pnpm_command)"; fi
-  browser_commands | sed 's/^/  /'
+  for tool in ${late_scripts}; do say "  $(tool_field "${tool}" ".script")"; done
   if "${dry_run}"; then return; fi
   confirm || return 1
 
@@ -307,22 +336,23 @@ install() {
   # splitting is safe.
   # shellcheck disable=SC2046,SC2086
   if [ -n "${system_packages}" ]; then $(manager_command) ${system_packages}; fi
-  for tool in ${scripts}; do
-    sh -c "$(tool_field "${tool}" ".script")"
-    installed "${tool}" || die "The ${tool} install script did not install ${tool}."
-  done
+  # Scripts with a requires list run after mise and pnpm, which install what
+  # they require.
+  # shellcheck disable=SC2086
+  run_scripts ${scripts}
   # shellcheck disable=SC2086
   if [ -n "${mise_packages}" ]; then MISE_EXPERIMENTAL=1 mise use -g ${mise_packages}; fi
   # shellcheck disable=SC2086
   if [ -n "${pnpm_packages}" ]; then pnpm add -g ${pnpm_packages}; fi
-  for tool in ${browsers}; do install_browser "${tool}" || true; done
+  # shellcheck disable=SC2086
+  run_scripts ${late_scripts}
 
   failed=""
   hidden=""
   for tool in ${wanted}; do
     if ! installed "${tool}"; then
       failed="${failed} ${tool}"
-    elif ! installed "${tool}" "${user_path}"; then
+    elif ! installed "${tool}" "${shell_path}"; then
       hidden="${hidden} ${tool}"
     fi
   done
@@ -375,14 +405,14 @@ manager=$(detect_manager)
 if ! has jq; then
   if [ "${action}" = check ]; then die "Missing jq, which reads deps.json. Run: ${root}/deps.sh install jq"; fi
   if "${prefer_system}" && [ -n "${manager}" ]; then
-    jq_commands="$(manager_command) jq"
+    jq_commands="$(manager_command) ${bootstrap_jq_package}"
   elif has mise; then
-    jq_commands="mise use -g jq"
+    jq_commands="mise use -g ${bootstrap_jq_package}"
   elif has curl; then
-    jq_commands="curl -fsSL https://mise.run | sh
-mise use -g jq"
+    jq_commands="${bootstrap_mise_script}
+mise use -g ${bootstrap_jq_package}"
   elif [ -n "${manager}" ]; then
-    jq_commands="$(manager_command) jq"
+    jq_commands="$(manager_command) ${bootstrap_jq_package}"
   else
     die "Install mise first, then run this again: https://mise.jdx.dev/installing-mise.html"
   fi

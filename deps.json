@@ -56,12 +56,15 @@
     },
     "mmdc": {
       "bin": ["mmdc"],
+      "requires": ["node"],
       "packages": { "mise": "npm:@mermaid-js/mermaid-cli", "pacman": "mermaid-cli", "brew": "mermaid-cli", "pnpm": "@mermaid-js/mermaid-cli" },
       "url": "https://github.com/mermaid-js/mermaid-cli"
     },
     "chromium": {
       "bin": ["chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"],
-      "packages": { "puppeteer": "chrome@stable", "pacman": "chromium", "brew": "google-chrome", "apt": "chromium", "dnf": "chromium" },
+      "script": "mkdir -p ~/.local/bin && ln -sf \"$(pnpm dlx @puppeteer/browsers install chrome-headless-shell@stable --path ~/.local/share/chrome-headless-shell | grep '^chrome-headless-shell@' | tail -n 1 | cut -d ' ' -f 2-)\" ~/.local/bin/chromium",
+      "requires": ["node", "pnpm"],
+      "packages": { "pacman": "chromium", "brew": "google-chrome", "apt": "chromium", "dnf": "chromium" },
       "url": "https://www.google.com/chrome/"
     },
     "poppler": {
