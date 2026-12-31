@@ -20,9 +20,19 @@ export GIT_TERMINAL_PROMPT=0
 unset GIT_ASKPASS
 
 dry_run=false
-if [ "${1:-}" = "--dry-run" ]; then
-  dry_run=true
-fi
+for arg do
+  case "${arg}" in
+    --dry-run) dry_run=true ;;
+    -h | --help)
+      printf '%s\n' "Usage: ./install.sh [--dry-run]"
+      exit 0
+      ;;
+    *)
+      printf '%s\n' "Unknown argument: ${arg}" "Usage: ./install.sh [--dry-run]" >&2
+      exit 2
+      ;;
+  esac
+done
 
 for cmd in git jq; do
   command -v "${cmd}" >/dev/null 2>&1 || {
