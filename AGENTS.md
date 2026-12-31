@@ -20,6 +20,7 @@ These rules, skills, and harness settings come from one harness-agnostic setup i
 | Tool that a rule, skill, or setting needs | `deps.json` |
 | Git identity for a remote host | `local/identities.json` (not tracked), then `identity.sh install` |
 | Harness setting | `harnesses/<harness>/*.json`, personal keys only, never secrets. Device or work values go in `local/harnesses/<harness>/*.json` |
+| Tool setting | `tools/<tool>/*.json`, personal keys only, never secrets. Device or work values go in `local/tools/<tool>/*.json` |
 
 ## Language
 
