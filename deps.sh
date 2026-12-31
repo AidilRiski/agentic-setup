@@ -393,5 +393,6 @@ mise use -g jq"
   sh -ec "${jq_commands}"
   has jq || die "jq is still missing."
 fi
+
 validate
 "${action}" ${1+"${@}"}
