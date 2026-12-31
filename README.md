@@ -44,6 +44,57 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 - `--system` tries the system package manager first, and falls back to the order above for tools it does not have. Use it on a machine with `sudo`.
 - Tools land in `mise` and `~/.local/bin`. Add `~/.local/bin` to `PATH` and [activate `mise`](https://mise.jdx.dev/getting-started.html) in your shell, or `install` warns that a tool is not on your `PATH` yet.
 
+## Git Identities
+
+`identity.sh` gives each repository the git identity and signing setup for its remote host. Your identities live in `local/identities.json`, which git never tracks.
+
+### Set up
+
+1. Run `~/.agents/identity.sh install` in a terminal. It asks for each identity and suggests values from your current `~/.gitconfig`. It needs a keyboard, so it does not work through an agent or a `!` command.
+2. Check the JSON it shows, then answer `y`. It writes `local/identities.json` (mode `600`) and applies it.
+3. In any repository, run `~/.agents/identity.sh check`. Expect `Identity ok.`
+
+To change an identity later, edit `local/identities.json`, then run `identity.sh install` or `install.sh` again.
+
+### `local/identities.json`
+
+```json
+{
+  "default": null,
+  "identities": {
+    "personal": {
+      "hosts": ["github.com"],
+      "name": "<name>",
+      "email": "<email>",
+      "signingkey": null
+    },
+    "work": {
+      "hosts": ["git.example.com"],
+      "name": "<name>",
+      "email": "<email>",
+      "signingkey": "~/.ssh/<key>.pub"
+    }
+  }
+}
+```
+
+| Key | Meaning |
+|-----|---------|
+| `default` | `null` makes git refuse to commit in a repository whose host matches no identity (`user.useConfigOnly`). A label uses that identity instead |
+| `hosts` | Hosts exactly as they appear in remote URLs, including SSH config aliases. Each host belongs to one identity |
+| `signingkey` | An SSH public key path signs commits and tags. `null` turns signing off |
+
+### What `install` changes
+
+- Backs up `~/.gitconfig` once, to `~/.gitconfig.identity-backup`.
+- Removes the global `user.name`, `user.email`, `user.signingkey`, `user.useConfigOnly`, `gpg.format`, `commit.gpgsign`, and `tag.gpgsign`. Each identity sets them instead.
+- Writes `~/.config/git/identities/<label>.gitconfig`, and adds an `includeIf` for each host's HTTPS, SSH, and `user@host:path` remotes.
+- Keeps every other key in `~/.gitconfig` (e.g., `credential`, `url`, `http`).
+
+### `check`
+
+`identity.sh check [<dir>]` compares the repository's `user.name`, `user.email`, and signing setup with the identity for its remote host. It prints `Identity ok.`, or `Identity mismatch.` and exits `1`, and never prints identity details. Agents run it before every commit, tag, or push. It also fails for a repository with remotes on hosts of two identities, and for a repository-level override.
+
 ## Layout
 
 ```text
@@ -52,6 +103,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 ├── install.sh                        # clones vendor/, links local skills, ignores .worktrees/, wires harnesses
 ├── deps.json                         # tools this setup uses, by group, with package names
 ├── deps.sh                           # checks and installs the tools in deps.json
+├── identity.sh                       # sets the git identity per remote host from local/identities.json
 ├── update.sh                         # bumps the pins in vendor.lock
 ├── vendor.lock                       # <name> <git-url> <commit-sha> [<sparse-path>]
 ├── harnesses/

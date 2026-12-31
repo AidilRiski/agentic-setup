@@ -18,6 +18,7 @@ These rules, skills, and harness settings come from one harness-agnostic setup i
 | Work or device-specific rule, reference, or skill | `local/AGENTS.md`, `local/harnesses/<harness>/instructions.md`, `local/references/<skill>.md`, or `local/skills/<name>/` (not tracked) |
 | Upstream skill | Never edit `vendor/`. Run `update.sh` to bump `vendor.lock`, then `install.sh` |
 | Tool that a rule, skill, or setting needs | `deps.json` |
+| Git identity for a remote host | `local/identities.json` (not tracked), then `identity.sh install` |
 | Harness setting | `harnesses/<harness>/*.json`, personal keys only, never secrets. Device or work values go in `local/harnesses/<harness>/*.json` |
 
 ## Language
@@ -100,12 +101,12 @@ Use in-repo Git worktrees under `.worktrees/` instead of editing the main checko
 
 ## Git Identity
 
-Keep work and personal identities apart. `local/AGENTS.md` maps each remote host to its identity and signing setup.
+Keep work and personal identities apart. `identity.sh` gives each repository the git identity and signing setup for its remote host, from the untracked `local/identities.json`.
 
-- **Check before writing:** before a commit, tag, or push, confirm that `git config user.email` and `git config commit.gpgsign` match the identity for the repository's remote host.
-- **Mismatch or no mapping:** stop and ask. Never override the identity with `-c`, `--author`, or environment variables.
-- **Signing:** never pass `-S`, `--gpg-sign`, or `-s` to `git tag` in a repository where `commit.gpgsign` is not `true`. Never sign with a key from the other identity.
-- **No crossover:** never carry names, emails, hostnames, keys, file paths, tickets, or internal details from one identity into the other's repositories, commits, MRs, PRs, or comments.
+- **Check before writing:** before a commit, tag, or push, run `~/.agents/identity.sh check` in the repository. If it fails, stop and ask the user. If `local/identities.json` is missing, ask the user to run `~/.agents/identity.sh install` in a terminal.
+- **Never override:** never change the identity with `-c`, `--author`, `git config`, or environment variables. Never read, write, or edit `local/identities.json`.
+- **Signing:** never pass `-S`, `--gpg-sign`, or `-s` to `git tag` in a repository where `commit.gpgsign` is not `true`.
+- **No crossover:** never carry names, emails, hostnames, keys, file paths, tickets, or internal details between repositories of different identities, or into their commits, MRs, PRs, or comments.
 
 ## Task Skills
 

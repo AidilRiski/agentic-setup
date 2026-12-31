@@ -10,7 +10,8 @@
 # Optional: provide --dry-run to print each action without changing anything.
 # Requires git and jq. Optional: provide pnpm to install the VS Code
 # extensions. Ends with a list of missing tools from deps.json, and deps.sh
-# installs them. Safe to rerun. Rerun after editing AGENTS.md or local/.
+# installs them. Applies local/identities.json with identity.sh if it exists.
+# Safe to rerun. Rerun after editing AGENTS.md or local/.
 # Replaced files are kept as <file>.bak-<timestamp>.
 
 set -eu
@@ -350,6 +351,15 @@ EOF
       rm -rf -- "${tmp}"
     fi
   done
+fi
+
+say "Git identities (local/identities.json)"
+if [ -f "${root}/local/identities.json" ] && "${dry_run}"; then
+  say "  [dry-run] ${root}/identity.sh install"
+elif [ -f "${root}/local/identities.json" ]; then
+  "${root}/identity.sh" install || say "  failed. Fix local/identities.json, then run identity.sh install"
+else
+  say "  not set up. Run: ${root}/identity.sh install"
 fi
 
 say "Dependencies (deps.json)"
