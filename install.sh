@@ -363,6 +363,15 @@ EOF
   done
 fi
 
+mise_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/mise}/shims"
+if has paseo "${HOME}/.paseo" || [ -x "${mise_shims}/paseo" ]; then
+  say "Paseo (~/.paseo)"
+  live="${HOME}/.paseo/config.json"
+  write_json "${live}" "$(merge_settings "${live}" \
+    "${root}/tools/paseo/config.json" \
+    "${root}/local/tools/paseo/config.json")"
+fi
+
 say "Git identities (local/identities.json)"
 if [ -f "${root}/local/identities.json" ] && "${dry_run}"; then
   "${root}/identity.sh" install --dry-run || say "  failed. Fix local/identities.json, then run identity.sh install"

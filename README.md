@@ -125,6 +125,9 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
 │       ├── extensions/               # each folder is packaged and installed by install.sh
 │       │   └── cursor-reference/     # sends file and line references to harness terminals
 │       └── settings.json             # merged into the VS Code user settings.json
+├── tools/
+│   └── paseo/
+│       └── config.json               # merged into ~/.paseo/config.json
 ├── skills/
 │   ├── adr/                          # local
 │   ├── commit-message/               # local
@@ -138,6 +141,7 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
 └── local/                            # git-ignored, work or device-specific content
     ├── AGENTS.md                     # optional always-on rules for this device
     ├── harnesses/<harness>/          # instructions.md, plus *.json merged after the tracked fragment
+    ├── tools/<tool>/                 # *.json merged after the tracked fragment
     ├── references/<skill>.md         # read by the matching skill when present
     └── skills/<name>/                # linked into skills/ by install.sh
 ```
@@ -153,6 +157,7 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
 | `agy` | `~/.gemini/AGENTS.md` includes `AGENTS.md` and `local/AGENTS.md` | `~/.gemini/config/rules/i-have-adhd.md` | `~/.gemini/config/skills -> ~/.agents/skills` | `harnesses/agy/settings.json` merged into `~/.gemini/antigravity-cli/settings.json` |
 | Codex | `~/.codex/AGENTS.md`, a generated copy of `AGENTS.md`, the ADHD `SKILL.md`, and `local/AGENTS.md` | Included in the generated copy | Native `$HOME/.agents/skills` | None |
 | VS Code | None | None | None | `harnesses/vscode/settings.json` merged into `<build>/User/settings.json` for each build folder that exists (`Code`, `Code - OSS`, or `VSCodium`), under `~/Library/Application Support/` (macOS) or `~/.config/` (Linux) |
+| Paseo | None | None | None | `tools/paseo/config.json` merged into `~/.paseo/config.json` when `paseo` is installed |
 
 - Check Claude Code with `/memory` and `/skills`. Check `agy` with `/skills`.
 - Codex cannot import files. Rerun `install.sh` after any rule change to regenerate its copy.
@@ -190,6 +195,7 @@ To change an identity later, edit `local/identities.json`, then run `identity.sh
 | Update upstream skills | Run `update.sh`, review `git diff vendor.lock`, then run `install.sh` |
 | Add a dependency | Add the tool to `tools` and to a group in `deps.json`. `bin` lists commands or paths, and any match counts as installed. Prefer an installer that needs no root: `packages.mise`, `packages.pnpm`, or a `script`. `requires` lists the tools those installers need. `packages.mise` and `url` can be an object with `linux` and `macos` keys |
 | Change a harness setting | Edit `harnesses/<harness>/*.json`, or `local/harnesses/<harness>/*.json` for device or work values, then run `install.sh` |
+| Change a tool setting | Edit `tools/<tool>/*.json`, or `local/tools/<tool>/*.json` for device or work values, then run `install.sh` |
 
 Commit tracked changes on a branch and raise a small PR. Never commit `local/` or `vendor/`.
 
