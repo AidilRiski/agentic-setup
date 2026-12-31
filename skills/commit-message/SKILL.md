@@ -29,6 +29,8 @@ chore: bump OpenTofu AWS provider to v5.80.0
 
 ## Signing Check
 
+Run this check only when `git config commit.gpgsign` is `true`. Otherwise, never sign the commit.
+
 After each commit, run `git log -1 --format=%G?`. Expect `G` when a secret key exists for the repo's `user.signingkey` or `user.email`, and `N` otherwise. If the result is `N` but the key exists, amend the commit with `git commit --amend --no-edit -S` outside the sandbox.
 
 ## Local References

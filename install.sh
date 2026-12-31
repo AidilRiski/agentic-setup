@@ -10,7 +10,8 @@
 # Optional: provide --dry-run to print each action without changing anything.
 # Requires git and jq. Optional: provide pnpm to install the VS Code
 # extensions. Ends with a list of missing tools from deps.json, and deps.sh
-# installs them. Safe to rerun. Rerun after editing AGENTS.md or local/.
+# installs them. Applies local/identities.json with identity.sh if it exists.
+# Safe to rerun. Rerun after editing AGENTS.md or local/.
 # Replaced files are kept as <file>.bak-<timestamp>.
 
 set -eu
@@ -19,9 +20,19 @@ export GIT_TERMINAL_PROMPT=0
 unset GIT_ASKPASS
 
 dry_run=false
-if [ "${1:-}" = "--dry-run" ]; then
-  dry_run=true
-fi
+for arg do
+  case "${arg}" in
+    --dry-run) dry_run=true ;;
+    -h | --help)
+      printf '%s\n' "Usage: ./install.sh [--dry-run]"
+      exit 0
+      ;;
+    *)
+      printf '%s\n' "Unknown argument: ${arg}" "Usage: ./install.sh [--dry-run]" >&2
+      exit 2
+      ;;
+  esac
+done
 
 for cmd in git jq; do
   command -v "${cmd}" >/dev/null 2>&1 || {
@@ -350,6 +361,15 @@ EOF
       rm -rf -- "${tmp}"
     fi
   done
+fi
+
+say "Git identities (local/identities.json)"
+if [ -f "${root}/local/identities.json" ] && "${dry_run}"; then
+  "${root}/identity.sh" install --dry-run || say "  failed. Fix local/identities.json, then run identity.sh install"
+elif [ -f "${root}/local/identities.json" ]; then
+  "${root}/identity.sh" install || say "  failed. Fix local/identities.json, then run identity.sh install"
+else
+  say "  not set up. Run: ${root}/identity.sh install"
 fi
 
 say "Dependencies (deps.json)"
