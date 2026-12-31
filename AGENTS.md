@@ -98,6 +98,15 @@ Use in-repo Git worktrees under `.worktrees/` instead of editing the main checko
 - **Main checkout untouched:** Never switch branches, stage files, or edit code in the main checkout. Report the worktree path in your reply.
 - **Environment and cleanup:** Copy untracked local config (e.g., `.env`) into the worktree only when needed for builds or tests. Remove the worktree with `git worktree remove <path>` only after merge or explicit user confirmation — never auto-delete uncommitted or unmerged work.
 
+## Git Identity
+
+Keep work and personal identities apart. `local/AGENTS.md` maps each remote host to its identity and signing setup.
+
+- **Check before writing:** before a commit, tag, or push, confirm that `git config user.email` and `git config commit.gpgsign` match the identity for the repository's remote host.
+- **Mismatch or no mapping:** stop and ask. Never override the identity with `-c`, `--author`, or environment variables.
+- **Signing:** never pass `-S`, `--gpg-sign`, or `-s` to `git tag` in a repository where `commit.gpgsign` is not `true`. Never sign with a key from the other identity.
+- **No crossover:** never carry names, emails, hostnames, keys, file paths, tickets, or internal details from one identity into the other's repositories, commits, MRs, PRs, or comments.
+
 ## Task Skills
 
 Before these tasks, load the matching skill from `~/.agents/skills`. If the skill is unavailable, apply the fallback.
