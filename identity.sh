@@ -268,10 +268,14 @@ has git || die "Missing git. Run: ${root}/deps.sh install git"
 case "${1}" in
   install)
     case "${2:-}" in
-      "") ;;
-      --dry-run) validate ;;
+      "" | --dry-run) ;;
       *) die "Unknown option: ${2}" ;;
     esac
+    if [ ! -f "${config}" ] && [ "${2:-}" = "--dry-run" ]; then
+      say "  [dry-run] ask for each identity in a terminal, then write ${config}"
+      say "  [dry-run] apply ${config} to ${global_config} and ${identities_dir}"
+      exit 0
+    fi
     if [ ! -f "${config}" ]; then init; fi
     apply "${2:-}"
     ;;

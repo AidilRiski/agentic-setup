@@ -54,7 +54,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 2. Check the JSON it shows, then answer `y`. It writes `local/identities.json` (mode `600`) and applies it.
 3. In any repository, run `~/.agents/identity.sh check`. Expect `Identity ok.`
 
-To change an identity later, edit `local/identities.json`, then run `identity.sh install` or `install.sh` again. `identity.sh install --dry-run` prints `ok` when the live config already matches, or what it would update.
+To change an identity later, edit `local/identities.json`, then run `identity.sh install` or `install.sh` again. `identity.sh install --dry-run` prints `ok` when the live config already matches, or what it would update. Before setup, it lists the setup steps without asking anything.
 
 ### `local/identities.json`
 
