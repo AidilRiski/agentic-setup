@@ -26,6 +26,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 ~/.agents/deps.sh install diagrams          # one group
 ~/.agents/deps.sh install bc gh             # single tools
 ~/.agents/deps.sh install --dry-run exams   # print the commands only
+~/.agents/deps.sh install --system diagrams  # prefer pacman, apt, dnf, or brew
 ```
 
 | Group | Needed for |
@@ -40,6 +41,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 - `install` prints the commands and asks before running them.
 - It installs each tool with the first installer that has a package for it: `mise`, `pnpm`, `@puppeteer/browsers`, the tool's install script, then `pacman`, `apt`, `dnf`, or `brew`. Tools with no package are listed with a download link.
 - Only the system package manager needs `sudo`. Today that is `notifier` on Linux.
+- `--system` tries the system package manager first, and falls back to the order above for tools it does not have. Use it on a machine with `sudo`.
 - Tools land in `mise` and `~/.local/bin`. Add `~/.local/bin` to `PATH` and [activate `mise`](https://mise.jdx.dev/getting-started.html) in your shell, or `install` warns that a tool is not on your `PATH` yet.
 
 ## Layout
