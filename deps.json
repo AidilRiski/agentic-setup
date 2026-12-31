@@ -5,7 +5,8 @@
     "vscode": ["node", "pnpm"],
     "diagrams": ["drawio", "graphviz", "mmdc", "chromium", "python3"],
     "exams": ["chromium", "poppler", "python3"],
-    "git-hosting": ["gh", "glab"]
+    "git-hosting": ["gh", "glab"],
+    "orchestrators": ["paseo"]
   },
   "tools": {
     "mise": {
@@ -86,6 +87,12 @@
       "bin": ["glab"],
       "packages": { "mise": "glab", "pacman": "glab", "brew": "glab", "apt": "glab", "dnf": "glab" },
       "url": "https://gitlab.com/gitlab-org/cli"
+    },
+    "paseo": {
+      "bin": ["paseo"],
+      "requires": ["node"],
+      "packages": { "mise": "npm:@getpaseo/cli", "pnpm": "@getpaseo/cli" },
+      "url": "https://paseo.sh/docs.md"
     }
   }
 }
