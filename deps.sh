@@ -8,13 +8,25 @@
 # only those entries.
 # install: prints the commands, then asks before running them. Optional: provide
 # --dry-run to print the commands only.
-# Uses pacman, apt, dnf, or brew, then pnpm for tools the system package manager
-# does not have. Tools with no package are listed with a download link.
+# Installs each tool with the first of these that has a package for it: mise,
+# pnpm, @puppeteer/browsers, the tool's install script, then pacman, apt, dnf,
+# or brew. Only the system package manager needs sudo. Tools with no package
+# are listed with a download link.
 
-set -eu
+set -euf
 
 root=$(cd -- "$(dirname -- "${0}")" && pwd -P)
 manifest="${root}/deps.json"
+
+# Finds tools that mise, its install script, and @puppeteer/browsers add before
+# the shell activates them.
+user_path="${PATH}"
+user_bin="${HOME}/.local/bin"
+mise_shims="${MISE_DATA_DIR:-${XDG_DATA_HOME:-${HOME}/.local/share}/mise}/shims"
+PATH="${PATH}:${user_bin}:${mise_shims}"
+browsers_dir="${HOME}/.local/share/chrome-for-testing"
+# Runs from HOME so mise and its shims read no project config.
+cd "${HOME}"
 
 say() { printf '%s\n' "${*}"; }
 die() {
@@ -26,6 +38,16 @@ usage() {
   say "       deps.sh install [--dry-run] <tool|group>..."
 }
 has() { command -v "${1}" >/dev/null 2>&1; }
+
+# Prints each argument with a leading space, quoted when the shell would expand it.
+quote() {
+  for word do
+    case "${word}" in
+      *[!A-Za-z0-9@%+=:,./_-]*) printf " '%s'" "${word}" ;;
+      *) printf ' %s' "${word}" ;;
+    esac
+  done
+}
 
 detect_manager() {
   if [ "$(uname -s)" = "Darwin" ]; then
@@ -76,16 +98,18 @@ confirm() {
 
 tool_field() { jq -r --arg t "${1}" ".tools[\$t]${2} // empty" "${manifest}"; }
 
-# Prints the download link of tool ${1}. A link can differ between macos and linux.
-tool_url() {
+# Prints field ${2} of tool ${1}. A field can differ between macos and linux.
+tool_os_field() {
   os=linux
   if [ "$(uname -s)" = "Darwin" ]; then os=macos; fi
-  tool_field "${1}" ".url | if type == \"object\" then .${os} else . end"
+  tool_field "${1}" "${2} | if type == \"object\" then .${os} else . end"
 }
 
 # Succeeds if any command or path in the bin list of tool ${1} exists.
+# Optional: provide ${2} to search that PATH instead.
 installed() {
   tool_field "${1}" ".bin[]" | (
+    PATH="${2:-${PATH}}"
     while IFS= read -r bin; do
       if has "${bin}"; then exit 0; fi
     done
@@ -141,27 +165,79 @@ check() {
   fi
 }
 
-# Adds tool ${1} to the system, pnpm, or manual list.
+# Adds tool ${1} to the first install list that has a package for it.
 plan() {
-  package=""
-  if [ -n "${manager}" ]; then package=$(tool_field "${1}" ".packages.${manager}"); fi
-  if [ -n "${package}" ] && available "${package}"; then
-    system_packages="${system_packages} ${package}"
+  package=$(tool_os_field "${1}" ".packages.mise")
+  if [ -n "${package}" ]; then
+    mise_packages="${mise_packages} ${package}"
     return
   fi
   package=$(tool_field "${1}" ".packages.pnpm")
   if [ -n "${package}" ]; then
     pnpm_packages="${pnpm_packages} ${package}"
+    return
+  fi
+  if [ -n "$(tool_field "${1}" ".packages.puppeteer")" ]; then
+    browsers="${browsers} ${1}"
+    return
+  fi
+  if [ -n "$(tool_field "${1}" ".script")" ]; then
+    scripts="${scripts} ${1}"
+    return
+  fi
+  package=""
+  if [ -n "${manager}" ]; then package=$(tool_field "${1}" ".packages.${manager}"); fi
+  if [ -n "${package}" ] && available "${package}"; then
+    system_packages="${system_packages} ${package}"
   else
     manual="${manual} ${1}"
   fi
 }
 
+# Plans each tool named by the arguments that is missing and not yet wanted.
+need() {
+  for tool do
+    case " ${wanted} " in *" ${tool} "*) continue ;; esac
+    if ! installed "${tool}"; then
+      wanted="${wanted} ${tool}"
+      plan "${tool}"
+    fi
+  done
+}
+
+# Package names contain no spaces.
+# shellcheck disable=SC2086
+mise_command() { say "MISE_EXPERIMENTAL=1 mise use -g$(quote ${mise_packages})"; }
+pnpm_command() { say "pnpm add -g${pnpm_packages}"; }
+browser_commands() {
+  for tool in ${browsers}; do
+    say "pnpm dlx @puppeteer/browsers install $(tool_field "${tool}" ".packages.puppeteer") --path ${browsers_dir}"
+    say "ln -sf <browser binary> ${user_bin}/$(tool_field "${tool}" ".bin[0]")"
+  done
+}
+
+# Downloads the browser of tool ${1} and links it as the first command in its bin list.
+install_browser() {
+  browser=$(tool_field "${1}" ".packages.puppeteer")
+  output=$(pnpm dlx @puppeteer/browsers install "${browser}" --path "${browsers_dir}")
+  say "${output}"
+  binary=$(say "${output}" | grep "^${browser%%@*}@" | tail -n 1 | cut -d ' ' -f 2-)
+  if [ -z "${binary}" ]; then
+    say "No ${browser} binary in the @puppeteer/browsers output."
+    return 1
+  fi
+  mkdir -p "${user_bin}"
+  ln -sf "${binary}" "${user_bin}/$(tool_field "${1}" ".bin[0]")"
+}
+
 install() {
   tools=$(resolve "${@}")
   wanted=""
-  system_packages=""
+  scripts=""
+  mise_packages=""
   pnpm_packages=""
+  browsers=""
+  system_packages=""
   manual=""
   for tool in ${tools}; do
     if installed "${tool}"; then
@@ -176,46 +252,76 @@ install() {
     return
   fi
 
-  # pnpm packages need pnpm and node, so add them when they are missing.
-  if [ -n "${pnpm_packages}" ]; then
-    for tool in node pnpm; do
-      case " ${wanted} " in *" ${tool} "*) continue ;; esac
-      if ! installed "${tool}"; then
-        wanted="${wanted} ${tool}"
-        plan "${tool}"
-      fi
-    done
-  fi
+  # pnpm packages and browsers need pnpm and node, and mise packages need mise,
+  # so add them when they are missing.
+  if [ -n "${pnpm_packages}${browsers}" ]; then need node pnpm; fi
+  if [ -n "${mise_packages}" ]; then need mise; fi
+  mise_ready=true
+  case " ${manual} " in *" mise "*) mise_ready=false ;; esac
   pnpm_ready=true
   case " ${manual} " in *" pnpm "* | *" node "*) pnpm_ready=false ;; esac
+  if ! "${mise_ready}"; then
+    case " ${wanted} " in *" pnpm "* | *" node "*) pnpm_ready=false ;; esac
+  fi
 
   if [ -n "${manual}" ]; then
     say "Install by hand:"
-    for tool in ${manual}; do say "  ${tool}: $(tool_url "${tool}")"; done
+    for tool in ${manual}; do say "  ${tool}: $(tool_os_field "${tool}" ".url")"; done
   fi
-  if [ -n "${pnpm_packages}" ] && ! "${pnpm_ready}"; then
-    say "Then run:"
-    say "  pnpm add -g${pnpm_packages}"
+  later=""
+  if [ -n "${mise_packages}" ] && ! "${mise_ready}"; then
+    later="${later}$(mise_command)
+"
+    mise_packages=""
+  fi
+  if [ -n "${pnpm_packages}${browsers}" ] && ! "${pnpm_ready}"; then
+    if [ -n "${pnpm_packages}" ]; then later="${later}$(pnpm_command)
+"; fi
+    later="${later}$(browser_commands)"
     pnpm_packages=""
+    browsers=""
   fi
-  if [ -z "${system_packages}${pnpm_packages}" ]; then return 1; fi
+  if [ -n "${later}" ]; then
+    say "Then run:"
+    say "${later}" | sed '/^$/d; s/^/  /'
+  fi
+  if [ -z "${scripts}${mise_packages}${pnpm_packages}${browsers}${system_packages}" ]; then return 1; fi
 
   say "Commands:"
+  for tool in ${scripts}; do say "  $(tool_field "${tool}" ".script")"; done
+  if [ -n "${mise_packages}" ]; then say "  $(mise_command)"; fi
+  if [ -n "${pnpm_packages}" ]; then say "  $(pnpm_command)"; fi
+  browser_commands | sed 's/^/  /'
   if [ -n "${system_packages}" ]; then say "  $(manager_command)${system_packages}"; fi
-  if [ -n "${pnpm_packages}" ]; then say "  pnpm add -g${pnpm_packages}"; fi
   if "${dry_run}"; then return; fi
   confirm || return 1
 
-  # Package names contain no spaces, so word splitting is safe.
-  # shellcheck disable=SC2046,SC2086
-  if [ -n "${system_packages}" ]; then $(manager_command) ${system_packages}; fi
+  for tool in ${scripts}; do
+    sh -c "$(tool_field "${tool}" ".script")"
+    installed "${tool}" || die "The ${tool} install script did not install ${tool}."
+  done
+  # Package names contain no spaces, and set -f stops glob expansion, so word
+  # splitting is safe.
+  # shellcheck disable=SC2086
+  if [ -n "${mise_packages}" ]; then MISE_EXPERIMENTAL=1 mise use -g ${mise_packages}; fi
   # shellcheck disable=SC2086
   if [ -n "${pnpm_packages}" ]; then pnpm add -g ${pnpm_packages}; fi
+  for tool in ${browsers}; do install_browser "${tool}" || true; done
+  # shellcheck disable=SC2046,SC2086
+  if [ -n "${system_packages}" ]; then $(manager_command) ${system_packages}; fi
 
   failed=""
+  hidden=""
   for tool in ${wanted}; do
-    if ! installed "${tool}"; then failed="${failed} ${tool}"; fi
+    if ! installed "${tool}"; then
+      failed="${failed} ${tool}"
+    elif ! installed "${tool}" "${user_path}"; then
+      hidden="${hidden} ${tool}"
+    fi
   done
+  if [ -n "${hidden}" ]; then
+    say "Not on your PATH yet:${hidden}. Add ${user_bin} to PATH and activate mise in your shell: https://mise.jdx.dev/getting-started.html"
+  fi
   if [ -n "${failed}" ]; then
     say "Still missing:${failed}"
     return 1
@@ -254,14 +360,22 @@ manager=$(detect_manager)
 # deps.json cannot be read without jq, so jq is installed first.
 if ! has jq; then
   if [ "${action}" = check ]; then die "Missing jq, which reads deps.json. Run: ${root}/deps.sh install jq"; fi
-  if [ -z "${manager}" ]; then die "Install jq by hand first: https://jqlang.org/download/"; fi
+  if has mise; then
+    jq_commands="mise use -g jq"
+  elif has curl; then
+    jq_commands="curl -fsSL https://mise.run | sh
+mise use -g jq"
+  elif [ -n "${manager}" ]; then
+    jq_commands="$(manager_command) jq"
+  else
+    die "Install mise first, then run this again: https://mise.jdx.dev/installing-mise.html"
+  fi
   say "jq is needed to read deps.json. Commands:"
-  say "  $(manager_command) jq"
+  say "${jq_commands}" | sed 's/^/  /'
   if "${dry_run}"; then exit 0; fi
   confirm || exit 1
-  # shellcheck disable=SC2046
-  $(manager_command) jq
+  sh -ec "${jq_commands}"
+  has jq || die "jq is still missing."
 fi
-
 validate
 "${action}" ${1+"${@}"}

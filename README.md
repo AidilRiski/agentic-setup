@@ -38,7 +38,9 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | `git-hosting` | GitHub and GitLab from the command line |
 
 - `install` prints the commands and asks before running them.
-- It uses `pacman`, `apt`, `dnf`, or `brew`, then `pnpm` for tools the system package manager does not have. Tools with no package are listed with a download link.
+- It installs each tool with the first installer that has a package for it: `mise`, `pnpm`, `@puppeteer/browsers`, the tool's install script, then `pacman`, `apt`, `dnf`, or `brew`. Tools with no package are listed with a download link.
+- Only the system package manager needs `sudo`. Today that is `notifier` on Linux.
+- Tools land in `mise` and `~/.local/bin`. Add `~/.local/bin` to `PATH` and [activate `mise`](https://mise.jdx.dev/getting-started.html) in your shell, or `install` warns that a tool is not on your `PATH` yet.
 
 ## Layout
 
@@ -129,7 +131,7 @@ git clone git@github.com:AidilRiski/agentic-setup.git ~/.agents
 | Add a skill | Create `skills/<name>/SKILL.md`, or `local/skills/<name>/SKILL.md` for a device-only skill, then run `install.sh` |
 | Add an upstream skill | Add a line to `vendor.lock`, symlink its skill folder into `skills/`, then run `install.sh` |
 | Update upstream skills | Run `update.sh`, review `git diff vendor.lock`, then run `install.sh` |
-| Add a dependency | Add the tool to `tools` and to a group in `deps.json`. `bin` lists commands or paths, and any match counts as installed |
+| Add a dependency | Add the tool to `tools` and to a group in `deps.json`. `bin` lists commands or paths, and any match counts as installed. Prefer a `packages.mise` entry. `packages.mise` and `url` can be an object with `linux` and `macos` keys |
 | Change a harness setting | Edit `harnesses/<harness>/*.json`, or `local/harnesses/<harness>/*.json` for device or work values, then run `install.sh` |
 
 Commit tracked changes on a branch and raise a small PR. Never commit `local/` or `vendor/`.
